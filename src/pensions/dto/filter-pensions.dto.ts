@@ -37,18 +37,6 @@ export enum PensionRatingTierFilter {
 }
 
 export class FilterPensionsDto {
-  @ApiPropertyOptional({ example: 'Santiago', maxLength: 60 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  city?: string;
-
-  @ApiPropertyOptional({ example: 'San Joaquín', maxLength: 60 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  neighborhood?: string;
-
   @ApiPropertyOptional({ example: 150000, minimum: 0, maximum: 2000000 })
   @IsOptional()
   @Type(() => Number)

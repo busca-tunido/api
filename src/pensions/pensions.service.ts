@@ -66,14 +66,6 @@ export class PensionsService {
       isActive: true,
     };
 
-    if (filter.city) {
-      where.city = { contains: filter.city, mode: 'insensitive' };
-    }
-
-    if (filter.neighborhood) {
-      where.neighborhood = { contains: filter.neighborhood, mode: 'insensitive' };
-    }
-
     if (filter.minPrice !== undefined || filter.maxPrice !== undefined) {
       where.baseMonthlyPrice = {
         ...(filter.minPrice !== undefined ? { gte: filter.minPrice } : {}),
@@ -381,10 +373,6 @@ export class PensionsService {
       deletedAt: null,
       isActive: true,
     };
-
-    if (filter.city) {
-      where.city = { contains: filter.city, mode: 'insensitive' };
-    }
 
     const hasGeo = filter.latitude !== undefined && filter.longitude !== undefined;
     const hasBounds = this.hasBounds(filter);
