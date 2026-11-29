@@ -43,6 +43,7 @@ describe('JwtStrategy', () => {
         role: Role.STUDENT,
         isEmailVerified: true,
         universityId: 'uni-1',
+        university: { name: 'Universidad de Chile' },
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -51,6 +52,7 @@ describe('JwtStrategy', () => {
 
       const result = await strategy.validate(payload);
       expect(result.id).toBe('user-active-1');
+      expect(result.universityName).toBe('Universidad de Chile');
       expect(result.email).toBe('estudiante.demo@uchile.cl');
       expect(mockSqlPrisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-active-1' },
