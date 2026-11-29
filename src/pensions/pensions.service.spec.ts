@@ -534,26 +534,28 @@ describe('PensionsService', () => {
   });
 
   describe('getCitiesSummary', () => {
-    it('should return cities with absolute pension counts and coordinates', async () => {
+    it('should return cities with absolute pension counts and canonical coordinates', async () => {
       mockPrisma.pension.groupBy.mockResolvedValue([
         { city: 'Santiago', _count: { id: 35 } },
         { city: 'Valparaíso', _count: { id: 25 } },
+        { city: 'Viña del Mar', _count: { id: 18 } },
       ]);
       mockPrisma.pension.findMany.mockResolvedValue([
         { city: 'Santiago', latitude: -33.45, longitude: -70.66 },
         { city: 'Valparaíso', latitude: -33.04, longitude: -71.62 },
+        { city: 'Viña del Mar', latitude: -33.076, longitude: -71.52 },
       ]);
       mockSqlPrisma.university.findMany.mockResolvedValue([]);
 
       const result = await service.getCitiesSummary();
 
-      expect(result).toHaveLength(2);
+      expect(result).toHaveLength(3);
       expect(result[0]).toEqual({
         id: 'santiago',
         name: 'Santiago',
         pensionsCount: 35,
-        latitude: -33.45,
-        longitude: -70.66,
+        latitude: -33.45694,
+        longitude: -70.64827,
       });
       expect(result[1]).toEqual({
         id: 'valparaiso',
@@ -561,6 +563,13 @@ describe('PensionsService', () => {
         pensionsCount: 25,
         latitude: -33.0462524,
         longitude: -71.6198042,
+      });
+      expect(result[2]).toEqual({
+        id: 'vina-del-mar',
+        name: 'Viña del Mar',
+        pensionsCount: 18,
+        latitude: -33.02457,
+        longitude: -71.55183,
       });
     });
 
@@ -871,14 +880,13 @@ describe('PensionsService', () => {
       expect(item.reliability).toBe('low');
     });
 
-    it('should keep getPriceHistogram unaffected by non-location filters', async () => {
+    it('should keep getPriceHistogram unaffected by non-geo filters', async () => {
       mockPrisma.pension.findMany.mockResolvedValue([
         { baseMonthlyPrice: 120000 },
         { baseMonthlyPrice: 350000 },
       ]);
 
       const result = await service.getPriceHistogram({
-        city: 'Santiago',
         roomType: 'STUDIO',
         maxPrice: 150000,
         ratingTier: 'high',
@@ -891,7 +899,6 @@ describe('PensionsService', () => {
         where: {
           deletedAt: null,
           isActive: true,
-          city: { contains: 'Santiago', mode: 'insensitive' },
         },
         select: { baseMonthlyPrice: true },
       });
