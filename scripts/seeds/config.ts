@@ -35,7 +35,7 @@ export const CURATED_COUNTS = {
   },
 } as const;
 
-export type SeedScale = 'base' | 'variant';
+export type SeedScale = 'variant';
 
 type SeedProfile = {
   pensions: number;
@@ -47,24 +47,6 @@ type SeedProfile = {
 };
 
 export const SEED_PROFILES: Readonly<Record<SeedScale, SeedProfile>> = {
-  base: {
-    pensions: 400,
-    landlords: 290,
-    students: 400,
-    reports: 48,
-    proposals: 32,
-    cityTargets: {
-      Santiago: 70,
-      Valparaíso: 62,
-      'Viña del Mar': 52,
-      Concepción: 66,
-      Valdivia: 27,
-      Temuco: 26,
-      Antofagasta: 24,
-      'La Serena': 23,
-      Talca: 20,
-    },
-  },
   variant: {
     pensions: 1200,
     landlords: 800,

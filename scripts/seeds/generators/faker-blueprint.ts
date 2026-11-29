@@ -246,7 +246,7 @@ export const generateBlueprintDataset = async (
   universityRecords: UniversityRecord[],
   amenityRecords: AmenityRecord[],
   storageBaseUrl: string,
-  scale: SeedScale = 'base',
+  scale: SeedScale = 'variant',
 ): Promise<BlueprintDataset> => {
   const profile = SEED_PROFILES[scale];
   const pensionCityList = buildPensionCityList(validCities, scale);
