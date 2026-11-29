@@ -1,23 +1,19 @@
-import { promises as fs } from 'node:fs';
-import * as path from 'node:path';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { describe, expect, it } from 'vitest';
+import { createOpenApiDocument } from '../src/common/openapi/openapi.js';
 import { createTestApp } from './test-utils.js';
 
 describe('Generate OpenAPI', () => {
-  it('should write openapi.json to web/src/lib/openapi.json', async () => {
+  it('should expose the registered API routes in the shared document', async () => {
     const app = await createTestApp();
-    const config = new DocumentBuilder()
-      .setTitle('BuscaTuNido API')
-      .setDescription('Backend REST API for BuscaTuNido platform')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build();
 
-    const document = SwaggerModule.createDocument(app, config);
-    const outputPath = path.resolve(process.cwd(), '../web/src/lib/openapi.json');
-    await fs.writeFile(outputPath, JSON.stringify(document, null, 2));
-    expect(document.openapi).toBeDefined();
-    await app.close();
+    try {
+      const document = createOpenApiDocument(app);
+      expect(document.openapi).toBeDefined();
+      expect(document.info.title).toBe('BuscaTuNido API');
+      expect(document.paths['/auth/login']?.post).toBeDefined();
+      expect(document.paths['/pensions']?.get).toBeDefined();
+    } finally {
+      await app.close();
+    }
   }, 30000);
 });

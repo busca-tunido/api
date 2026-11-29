@@ -1,30 +1,7 @@
-import {
-  DeleteObjectsCommand,
-  ListObjectsV2Command,
-  PutObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
+import { DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
 
-if (typeof process.loadEnvFile === 'function') {
-  process.loadEnvFile();
-}
-
-const BUCKET = process.env.PUBLIC_STORAGE_BUCKET || 'uploads';
-const ENDPOINT =
-  process.env.AWS_ENDPOINT_URL_S3 ||
-  'https://br-gentle-butterfly-aevuizs0.storage.c-2.us-east-2.aws.neon.tech';
-const REGION = process.env.AWS_REGION || 'us-east-2';
-
-const s3 = new S3Client({
-  region: REGION,
-  endpoint: ENDPOINT,
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-  },
-  forcePathStyle: true,
-});
+import { createScriptStorage } from './storage-config.js';
 
 const generateFallbackSvg = (): string => `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
@@ -112,68 +89,41 @@ const generateAvatarSvg = (
     switch (variant) {
       case 'student-male':
         return `
-          <!-- Male Student: short hair style + casual neckline + hoodie line -->
-          <!-- Torso -->
           <path d="M 220 720 Q 220 540 330 510 L 400 550 L 470 510 Q 580 540 580 720 Z" fill="#64748B" />
           <path d="M 330 510 Q 400 570 470 510" fill="none" stroke="#94A3B8" stroke-width="8" stroke-linecap="round" />
-          <!-- Neck -->
           <rect x="365" y="440" width="70" height="90" rx="16" fill="#94A3B8" />
-          <!-- Head -->
           <circle cx="400" cy="350" r="115" fill="#94A3B8" />
-          <!-- Short modern hair -->
           <path d="M 285 340 C 285 230 330 210 400 210 C 470 210 515 230 515 320 C 500 310 470 300 440 305 C 410 310 370 290 320 335 C 300 350 290 345 285 340 Z" fill="#475569" />
         `;
       case 'student-female':
         return `
-          <!-- Female Student: ponytail/medium hair + scoop collar -->
-          <!-- Ponytail behind -->
           <path d="M 460 300 Q 550 310 560 410 Q 520 460 470 420 Z" fill="#475569" />
-          <!-- Torso -->
           <path d="M 230 720 Q 230 550 340 520 L 400 550 L 460 520 Q 570 550 570 720 Z" fill="#64748B" />
           <path d="M 340 520 Q 400 580 460 520" fill="none" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" />
-          <!-- Neck -->
           <rect x="372" y="445" width="56" height="85" rx="14" fill="#94A3B8" />
-          <!-- Head -->
           <circle cx="400" cy="355" r="110" fill="#94A3B8" />
-          <!-- Female Hair front/top -->
           <path d="M 290 360 C 285 240 330 215 400 215 C 470 215 510 240 510 360 C 495 310 450 280 400 285 C 350 290 310 320 290 360 Z" fill="#475569" />
         `;
       case 'landlord-male':
         return `
-          <!-- Adult Landlord Male: parted hair + collared shirt -->
-          <!-- Torso -->
           <path d="M 210 720 Q 210 530 325 500 L 400 540 L 475 500 Q 590 530 590 720 Z" fill="#475569" />
-          <!-- Shirt collar -->
           <polygon points="400,540 355,490 380,480 400,515 420,480 445,490" fill="#F1F5F9" />
-          <!-- Neck -->
           <rect x="365" y="430" width="70" height="90" rx="14" fill="#94A3B8" />
-          <!-- Head -->
           <circle cx="400" cy="345" r="115" fill="#94A3B8" />
-          <!-- Classic parted adult hair -->
           <path d="M 285 330 C 285 220 335 205 400 205 C 465 205 515 220 515 315 C 490 285 450 275 400 275 C 350 275 315 295 285 330 Z" fill="#334155" />
         `;
       case 'landlord-female':
         return `
-          <!-- Adult Landlord Female: elegant bob hairstyle + blouse collar -->
-          <!-- Torso -->
           <path d="M 225 720 Q 225 540 335 510 L 400 545 L 465 510 Q 575 540 575 720 Z" fill="#475569" />
-          <!-- V-Neck blouse -->
           <polygon points="400,555 370,505 400,495 430,505" fill="#F1F5F9" />
-          <!-- Neck -->
           <rect x="372" y="440" width="56" height="85" rx="12" fill="#94A3B8" />
-          <!-- Head -->
           <circle cx="400" cy="350" r="110" fill="#94A3B8" />
-          <!-- Elegant Bob Haircut framing face -->
           <path d="M 280 390 C 275 240 325 210 400 210 C 475 210 525 240 520 390 C 505 410 490 380 490 320 C 490 270 450 260 400 260 C 350 260 310 270 310 320 C 310 380 295 410 280 390 Z" fill="#334155" />
         `;
       default:
         return `
-          <!-- Default Unisex Silhouette -->
-          <!-- Torso -->
           <path d="M 220 720 Q 220 530 330 500 L 400 535 L 470 500 Q 580 530 580 720 Z" fill="#64748B" />
-          <!-- Neck -->
           <rect x="365" y="435" width="70" height="90" rx="16" fill="#94A3B8" />
-          <!-- Head -->
           <circle cx="400" cy="345" r="120" fill="#94A3B8" />
         `;
     }
@@ -191,32 +141,28 @@ const generateAvatarSvg = (
     </clipPath>
   </defs>
 
-  <!-- Circular background with subtle border -->
   <circle cx="400" cy="400" r="370" fill="#CBD5E1" />
   <circle cx="400" cy="400" r="360" fill="url(#bgCircGrad)" />
 
-  <!-- Clipped Character Figure -->
   <g clip-path="url(#avatarClip)">
     ${getFigure()}
   </g>
 
-  <!-- Badge if applicable -->
   ${getBadge()}
 </svg>
   `;
 };
 
-async function main() {
-  console.log(`=== GENERATING & SYNCHRONIZING GENERIC ASSETS TO NEON S3 ===`);
-  console.log(`Bucket: ${BUCKET} | Endpoint: ${ENDPOINT}`);
+async function main(): Promise<void> {
+  const { bucket, client, endpoint } = createScriptStorage();
+  console.log(`=== GENERATING & SYNCHRONIZING GENERIC ASSETS TO S3-COMPATIBLE STORAGE ===`);
+  console.log(`Bucket: ${bucket} | Endpoint: ${endpoint}`);
 
   const uploads: Array<{ key: string; svg: string }> = [
-    // 1. Single fallback image
     {
       key: 'v1/shared/fallbacks/fallback.webp',
       svg: generateFallbackSvg(),
     },
-    // 2. Generic Gray Avatars
     {
       key: 'v1/shared/avatars/avatar-default.webp',
       svg: generateAvatarSvg('default'),
@@ -245,7 +191,6 @@ async function main() {
       key: 'v1/shared/avatars/avatar-admin.webp',
       svg: generateAvatarSvg('admin'),
     },
-    // Compatibility aliases for existing scripts / references
     {
       key: 'v1/shared/avatars/avatar-student-cl-m.webp',
       svg: generateAvatarSvg('student-male'),
@@ -274,9 +219,9 @@ async function main() {
       .webp({ quality: 90, effort: 6 })
       .toBuffer();
 
-    await s3.send(
+    await client.send(
       new PutObjectCommand({
-        Bucket: BUCKET,
+        Bucket: bucket,
         Key: item.key,
         Body: webpBuffer,
         ContentType: 'image/webp',
@@ -287,9 +232,9 @@ async function main() {
   }
 
   console.log(`\n2. Cleaning up obsolete fallbacks in S3...`);
-  const fallbacksList = await s3.send(
+  const fallbacksList = await client.send(
     new ListObjectsV2Command({
-      Bucket: BUCKET,
+      Bucket: bucket,
       Prefix: 'v1/shared/fallbacks/',
     }),
   );
@@ -301,10 +246,9 @@ async function main() {
     }
   });
 
-  // Also remove any accidental 'uploads/' prefix keys
-  const accidentalUploads = await s3.send(
+  const accidentalUploads = await client.send(
     new ListObjectsV2Command({
-      Bucket: BUCKET,
+      Bucket: bucket,
       Prefix: 'uploads/',
     }),
   );
@@ -318,9 +262,9 @@ async function main() {
     for (const k of keysToDelete) {
       console.log(`    - ${k.Key}`);
     }
-    await s3.send(
+    await client.send(
       new DeleteObjectsCommand({
-        Bucket: BUCKET,
+        Bucket: bucket,
         Delete: {
           Objects: keysToDelete,
           Quiet: true,

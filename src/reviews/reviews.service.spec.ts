@@ -95,7 +95,7 @@ describe('ReviewsService', () => {
       mockPrisma.review.count.mockResolvedValue(1);
       mockPrisma.review.findMany.mockResolvedValue([
         {
-          id: 'rev-1',
+          id: '6659f8c123456789abcdef02',
           userId: 'student-1',
           overallRating: 5,
           cleanlinessRating: 5,
@@ -116,7 +116,11 @@ describe('ReviewsService', () => {
         },
       ]);
 
-      const result = await service.findByPension('pension-1', undefined, 'student-1');
+      const result = await service.findByPension(
+        '6659f8c123456789abcdef01',
+        undefined,
+        'student-1',
+      );
       expect(result.items).toHaveLength(1);
       expect((result.items[0] as { helpfulCount: number; userVoted?: boolean }).helpfulCount).toBe(
         1,
@@ -154,7 +158,7 @@ describe('ReviewsService', () => {
       mockPrisma.review.count.mockResolvedValue(2);
       mockPrisma.review.findMany.mockResolvedValue([
         {
-          id: 'rev-1',
+          id: '6659f8c123456789abcdef02',
           userId: 'student-1',
           overallRating: 5,
           cleanlinessRating: null,
@@ -186,7 +190,7 @@ describe('ReviewsService', () => {
         },
       ]);
 
-      const result = await service.findByPension('pension-1');
+      const result = await service.findByPension('6659f8c123456789abcdef01');
       expect(mockSqlPrisma.user.findMany).toHaveBeenCalledTimes(1);
       expect(mockSqlPrisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: { in: ['student-1'] } } }),
@@ -197,21 +201,21 @@ describe('ReviewsService', () => {
 
   describe('create', () => {
     it('should create review and recalculate pension rating', async () => {
-      mockPrisma.pension.findUnique.mockResolvedValue({ id: 'pension-1' });
+      mockPrisma.pension.findUnique.mockResolvedValue({ id: '6659f8c123456789abcdef01' });
       mockPrisma.review.findFirst.mockResolvedValue(null);
       mockPrisma.review.create.mockResolvedValue({
-        id: 'rev-1',
+        id: '6659f8c123456789abcdef02',
         overallRating: 5,
-        pensionId: 'pension-1',
+        pensionId: '6659f8c123456789abcdef01',
       });
       mockPrisma.review.aggregate.mockResolvedValue({
         _avg: { overallRating: 5 },
         _count: { id: 1 },
       });
-      mockPrisma.pension.update.mockResolvedValue({ id: 'pension-1' });
+      mockPrisma.pension.update.mockResolvedValue({ id: '6659f8c123456789abcdef01' });
 
       const result = await service.create(
-        'pension-1',
+        '6659f8c123456789abcdef01',
         {
           overallRating: 5,
           comment: 'Excelente pensión',
@@ -219,10 +223,10 @@ describe('ReviewsService', () => {
         mockStudent,
       );
 
-      expect((result as { id: string }).id).toBe('rev-1');
+      expect((result as { id: string }).id).toBe('6659f8c123456789abcdef02');
       expect(mockPrisma.pension.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pension-1' },
+          where: { id: '6659f8c123456789abcdef01' },
           data: expect.objectContaining({
             ratingAverage: 5,
             ratingCount: 1,
@@ -233,11 +237,15 @@ describe('ReviewsService', () => {
     });
 
     it('should throw ConflictException if user already reviewed', async () => {
-      mockPrisma.pension.findUnique.mockResolvedValue({ id: 'pension-1' });
+      mockPrisma.pension.findUnique.mockResolvedValue({ id: '6659f8c123456789abcdef01' });
       mockPrisma.review.findFirst.mockResolvedValue({ id: 'rev-existing' });
 
       await expect(
-        service.create('pension-1', { overallRating: 4, comment: 'Repetido' }, mockStudent),
+        service.create(
+          '6659f8c123456789abcdef01',
+          { overallRating: 4, comment: 'Repetido' },
+          mockStudent,
+        ),
       ).rejects.toThrow(ConflictException);
     });
   });
@@ -245,50 +253,60 @@ describe('ReviewsService', () => {
   describe('update', () => {
     it('should allow author to update review and recompute rating', async () => {
       mockPrisma.review.findUnique.mockResolvedValue({
-        id: 'rev-1',
+        id: '6659f8c123456789abcdef02',
         userId: 'student-1',
-        pensionId: 'pension-1',
+        pensionId: '6659f8c123456789abcdef01',
       });
-      mockPrisma.review.update.mockResolvedValue({ id: 'rev-1', overallRating: 4 });
+      mockPrisma.review.update.mockResolvedValue({
+        id: '6659f8c123456789abcdef02',
+        overallRating: 4,
+      });
       mockPrisma.review.aggregate.mockResolvedValue({
         _avg: { overallRating: 4 },
         _count: { id: 1 },
       });
-      mockPrisma.pension.update.mockResolvedValue({ id: 'pension-1' });
+      mockPrisma.pension.update.mockResolvedValue({ id: '6659f8c123456789abcdef01' });
 
-      const result = await service.update('rev-1', { overallRating: 4 }, mockStudent);
+      const result = await service.update(
+        '6659f8c123456789abcdef02',
+        { overallRating: 4 },
+        mockStudent,
+      );
       expect((result as { overallRating: number }).overallRating).toBe(4);
       expect(mockPrisma.pension.update).toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException if user is not author', async () => {
       mockPrisma.review.findUnique.mockResolvedValue({
-        id: 'rev-1',
+        id: '6659f8c123456789abcdef02',
         userId: 'student-1',
-        pensionId: 'pension-1',
+        pensionId: '6659f8c123456789abcdef01',
       });
 
-      await expect(service.update('rev-1', { overallRating: 3 }, mockOtherUser)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.update('6659f8c123456789abcdef02', { overallRating: 3 }, mockOtherUser),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('delete', () => {
     it('should allow author to delete review', async () => {
       mockPrisma.review.findUnique.mockResolvedValue({
-        id: 'rev-1',
+        id: '6659f8c123456789abcdef02',
         userId: 'student-1',
-        pensionId: 'pension-1',
+        pensionId: '6659f8c123456789abcdef01',
       });
-      mockPrisma.review.update.mockResolvedValue({ id: 'rev-1', deletedAt: new Date() });
+      mockPrisma.review.update.mockResolvedValue({
+        id: '6659f8c123456789abcdef02',
+        deletedAt: new Date(),
+      });
       mockPrisma.review.aggregate.mockResolvedValue({
         _avg: { overallRating: null },
         _count: { id: 0 },
       });
-      mockPrisma.pension.update.mockResolvedValue({ id: 'pension-1' });
+      mockPrisma.pension.update.mockResolvedValue({ id: '6659f8c123456789abcdef01' });
 
-      const result = await service.delete('rev-1', mockStudent);
+      const result = await service.delete('6659f8c123456789abcdef02', mockStudent);
       expect(result.deleted).toBe(true);
       expect(mockPrisma.pension.update).toHaveBeenCalled();
     });
@@ -296,17 +314,20 @@ describe('ReviewsService', () => {
 
   describe('voteHelpful', () => {
     it('should add userId to helpfulUserIds when not previously voted', async () => {
-      mockPrisma.review.findFirst.mockResolvedValue({ id: 'rev-1', helpfulUserIds: [] });
+      mockPrisma.review.findFirst.mockResolvedValue({
+        id: '6659f8c123456789abcdef02',
+        helpfulUserIds: [],
+      });
       mockPrisma.review.update.mockResolvedValue({
-        id: 'rev-1',
+        id: '6659f8c123456789abcdef02',
         helpfulUserIds: ['student-1'],
       });
 
-      const result = await service.voteHelpful('rev-1', 'student-1');
+      const result = await service.voteHelpful('6659f8c123456789abcdef02', 'student-1');
       expect(result).toEqual({ helpfulCount: 1, voted: true });
       expect(mockPrisma.review.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'rev-1' },
+          where: { id: '6659f8c123456789abcdef02' },
           data: {
             helpfulUserIds: { set: ['student-1'] },
           },
@@ -316,19 +337,19 @@ describe('ReviewsService', () => {
 
     it('should remove userId from helpfulUserIds when already voted', async () => {
       mockPrisma.review.findFirst.mockResolvedValue({
-        id: 'rev-1',
+        id: '6659f8c123456789abcdef02',
         helpfulUserIds: ['student-1'],
       });
       mockPrisma.review.update.mockResolvedValue({
-        id: 'rev-1',
+        id: '6659f8c123456789abcdef02',
         helpfulUserIds: [],
       });
 
-      const result = await service.voteHelpful('rev-1', 'student-1');
+      const result = await service.voteHelpful('6659f8c123456789abcdef02', 'student-1');
       expect(result).toEqual({ helpfulCount: 0, voted: false });
       expect(mockPrisma.review.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'rev-1' },
+          where: { id: '6659f8c123456789abcdef02' },
           data: {
             helpfulUserIds: { set: [] },
           },
@@ -339,10 +360,13 @@ describe('ReviewsService', () => {
 
   describe('findUserHelpfulVotes', () => {
     it('should return list of reviewIds voted by user', async () => {
-      mockPrisma.review.findMany.mockResolvedValue([{ id: 'rev-1' }, { id: 'rev-2' }]);
+      mockPrisma.review.findMany.mockResolvedValue([
+        { id: '6659f8c123456789abcdef02' },
+        { id: 'rev-2' },
+      ]);
 
       const result = await service.findUserHelpfulVotes('student-1');
-      expect(result).toEqual({ reviewIds: ['rev-1', 'rev-2'] });
+      expect(result).toEqual({ reviewIds: ['6659f8c123456789abcdef02', 'rev-2'] });
     });
   });
 });

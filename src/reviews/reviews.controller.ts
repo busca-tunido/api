@@ -67,7 +67,9 @@ export class ReviewsController {
     description: 'List of student stays',
   })
   @ApiStandardErrors([401, 500])
-  async findUserStays(@CurrentUser() user: SanitizedUser): Promise<unknown[]> {
+  async findUserStays(
+    @CurrentUser() user: SanitizedUser,
+  ): ReturnType<ReviewsService['findUserStays']> {
     return this.reviewsService.findUserStays(user.id);
   }
 
@@ -85,7 +87,7 @@ export class ReviewsController {
     @Param('pensionId') pensionId: string,
     @Body() dto: CreateReviewDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<ReviewsService['create']> {
     return this.reviewsService.create(pensionId, dto, user);
   }
 
@@ -103,7 +105,7 @@ export class ReviewsController {
     @Param('id') id: string,
     @Body() dto: UpdateReviewDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<ReviewsService['update']> {
     return this.reviewsService.update(id, dto, user);
   }
 
@@ -150,7 +152,7 @@ export class ReviewsController {
     status: 200,
     description: 'Review vote toggled successfully',
   })
-  @ApiStandardErrors([401, 404, 500])
+  @ApiStandardErrors([400, 401, 404, 500])
   async voteHelpful(
     @Param('id') id: string,
     @CurrentUser() user: SanitizedUser,

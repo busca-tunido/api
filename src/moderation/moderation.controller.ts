@@ -1,5 +1,6 @@
 import { Body, Controller, Param, Patch, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import type { Pension, Review } from '@prisma/client';
 import { Role } from '@prisma/sql-client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -36,7 +37,7 @@ export class ModerationController {
     @Param('id') id: string,
     @Body() dto: UpdateReviewVisibilityDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): Promise<Review> {
     return this.moderationService.updateReviewVisibility(id, dto, user);
   }
 
@@ -54,7 +55,7 @@ export class ModerationController {
     @Param('id') id: string,
     @Body() dto: UpdatePensionStatusDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): Promise<Pension> {
     return this.moderationService.updatePensionStatus(id, dto, user);
   }
 }

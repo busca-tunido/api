@@ -619,14 +619,11 @@ describe('PensionsService', () => {
       expect(result[0].slug).toBe('wifi-alta-velocidad');
     });
 
-    it('should return default static catalog if database returns empty', async () => {
+    it('should return an empty catalog if the database has no amenities', async () => {
       mockSqlPrisma.amenity.findMany.mockResolvedValue([]);
 
       const result = await service.getAmenitiesCatalog();
-      expect(result.length).toBeGreaterThanOrEqual(15);
-      expect(result.some((a) => a.slug === 'bano-privado')).toBe(true);
-      expect(result.some((a) => a.slug === 'luz-incluida')).toBe(false);
-      expect(result.some((a) => a.slug === 'gas-incluido')).toBe(false);
+      expect(result).toEqual([]);
     });
   });
 

@@ -19,7 +19,6 @@ describe('Pensions E2E', () => {
         password: 'Password123!',
       },
     });
-    console.log('LANDLORD LOGIN RESPONSE:', landlordLogin.statusCode, landlordLogin.payload);
     landlordToken = JSON.parse(landlordLogin.payload).data?.accessToken;
 
     const studentLogin = await app.inject({
@@ -32,7 +31,6 @@ describe('Pensions E2E', () => {
     });
     studentToken = JSON.parse(studentLogin.payload).data.accessToken;
 
-    // Register a second landlord for ownership testing
     const otherLandlordRegister = await app.inject({
       method: 'POST',
       url: '/auth/register',
@@ -113,7 +111,6 @@ describe('Pensions E2E', () => {
     const createdPension = body.data;
     expect(createdPension.id).toBeDefined();
 
-    // Prevent cross-user modification: second landlord attempting to update
     const patchForbiddenRes = await app.inject({
       method: 'PATCH',
       url: `/pensions/${createdPension.id}`,
@@ -127,7 +124,6 @@ describe('Pensions E2E', () => {
 
     expect(patchForbiddenRes.statusCode).toBe(403);
 
-    // Owner landlord updates successfully
     const patchOkRes = await app.inject({
       method: 'PATCH',
       url: `/pensions/${createdPension.id}`,

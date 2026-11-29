@@ -41,6 +41,12 @@ export class ErrorEnvelopeDto {
   })
   errorCode!: ApiErrorCode;
 
+  @ApiPropertyOptional({ type: Boolean })
+  requiresCaptcha?: boolean;
+
+  @ApiPropertyOptional({ type: Number, minimum: 1 })
+  retryAfterSeconds?: number;
+
   @ApiPropertyOptional({ type: Object, nullable: true })
   errors?: unknown;
 }

@@ -7,16 +7,17 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
-    setupFiles: ['./test/vitest-setup.ts'],
     testTimeout: 20000,
     hookTimeout: 20000,
     env: {
-      DATABASE_URL:
-        'mongodb+srv://emailjoseleiva_db_user:PX4TulkShfd038vL@busca-tunido.yevktbz.mongodb.net/buscatunido_test?retryWrites=true&w=majority',
+      DATABASE_URL: 'mongodb://127.0.0.1:27017/buscatunido_unit',
+      SQL_DATABASE_URL: 'postgresql://127.0.0.1:5432/buscatunido_unit',
+      SKIP_DB_CONNECT: 'true',
+      NODE_ENV: 'test',
       JWT_SECRET: 'test-jwt-secret-key-for-unit-tests',
-      JWT_EXPIRES_IN: '7d',
-      PORT: '4000',
-      CORS_ORIGIN: 'http://localhost:3000',
+      PUBLIC_JWT_EXPIRATION: '7d',
+      PUBLIC_PORT: '4000',
+      PUBLIC_CORS_ORIGIN: 'http://localhost:3000',
     },
   },
 });

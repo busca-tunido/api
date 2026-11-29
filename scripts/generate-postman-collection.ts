@@ -554,8 +554,7 @@ const main = async (): Promise<void> => {
     info: {
       _postman_id: 'buscatunido-echoapi-collection',
       name: 'BuscaTuNido API',
-      description:
-        'Colección oficial de endpoints para BuscaTuNido API. Configurada con variables dinámicas y scripts de extracción automática para flujos de prueba continuos.',
+      description: openApi.info.description,
       schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
     },
     variable: [
@@ -627,6 +626,16 @@ const main = async (): Promise<void> => {
       {
         key: 'studentEmail',
         value: 'nuevo.estudiante@alumnos.uchile.cl',
+        type: 'string',
+      },
+      {
+        key: 'moderatorEmail',
+        value: 'moderator@buscatunido.cl',
+        type: 'string',
+      },
+      {
+        key: 'moderatorPassword',
+        value: '',
         type: 'string',
       },
       {
@@ -917,7 +926,8 @@ const main = async (): Promise<void> => {
           {
             name: 'Login - Moderador (MODERATOR)',
             role: 'Moderador (MODERATOR)',
-            email: 'moderador@buscatunido.cl',
+            email: '{{moderatorEmail}}',
+            password: '{{moderatorPassword}}',
             extractions: {
               token: 'data.accessToken || (res && res.accessToken)',
               userId: 'data.user?.id || data.userId',
@@ -945,7 +955,7 @@ const main = async (): Promise<void> => {
                 raw: JSON.stringify(
                   {
                     email: account.email,
-                    password: 'Password123!',
+                    password: account.password ?? 'Password123!',
                   },
                   null,
                   2,

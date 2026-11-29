@@ -28,12 +28,16 @@ describe('PrismaService', () => {
     expect(typeof service.onModuleDestroy).toBe('function');
 
     const connectSpy = vi.spyOn(service, '$connect').mockResolvedValue(undefined);
-    await service.onModuleInit();
-    expect(connectSpy).toHaveBeenCalled();
-
     const disconnectSpy = vi.spyOn(service, '$disconnect').mockResolvedValue(undefined);
-    await service.onModuleDestroy();
-    expect(disconnectSpy).toHaveBeenCalled();
+    vi.stubEnv('SKIP_DB_CONNECT', 'false');
+    try {
+      await service.onModuleInit();
+      await service.onModuleDestroy();
+      expect(connectSpy).toHaveBeenCalled();
+      expect(disconnectSpy).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('should return null immediately for invalid 24-hex ObjectId in findUnique without calling database', async () => {

@@ -4,6 +4,7 @@ import type { SanitizedUser } from '../auth/types/auth.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SqlPrismaService } from '../sql-prisma/sql-prisma.service.js';
 import type { CreateReportDto } from './dto/create-report.dto.js';
+import type { ReportResponseDto } from './dto/report-response.dto.js';
 import type { UpdateReportDto } from './dto/update-report.dto.js';
 
 @Injectable()
@@ -13,7 +14,7 @@ export class ReportsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async findAll(status?: ReportStatus): Promise<unknown[]> {
+  async findAll(status?: ReportStatus): Promise<ReportResponseDto[]> {
     const where: Prisma.ReportWhereInput = {
       deletedAt: null,
     };
@@ -57,7 +58,7 @@ export class ReportsService {
     }));
   }
 
-  async create(dto: CreateReportDto, user: SanitizedUser): Promise<unknown> {
+  async create(dto: CreateReportDto, user: SanitizedUser): Promise<ReportResponseDto> {
     const pension = await this.prisma.pension.findUnique({
       where: { id: dto.pensionId },
       select: { id: true },
@@ -77,7 +78,7 @@ export class ReportsService {
     });
   }
 
-  async update(id: string, dto: UpdateReportDto): Promise<unknown> {
+  async update(id: string, dto: UpdateReportDto): Promise<ReportResponseDto> {
     const report = await this.sqlPrisma.report.findUnique({
       where: { id },
     });

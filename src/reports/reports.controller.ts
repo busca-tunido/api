@@ -35,14 +35,14 @@ export class ReportsController {
   @Roles(Role.ADMIN, Role.MODERATOR)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List all reports (Admin and Moderator only)' })
-  @ApiQuery({ name: 'status', enum: ReportStatus, required: false })
+  @ApiQuery({ name: 'status', enum: ReportStatus, enumName: 'ReportStatus', required: false })
   @ApiEnvelopeResponse(ReportResponseDto, {
     status: 200,
     isArray: true,
     description: 'List of reports',
   })
   @ApiStandardErrors([401, 403, 500])
-  async findAll(@Query('status') status?: ReportStatus): Promise<unknown[]> {
+  async findAll(@Query('status') status?: ReportStatus): Promise<ReportResponseDto[]> {
     return this.reportsService.findAll(status);
   }
 
@@ -55,7 +55,10 @@ export class ReportsController {
     description: 'Report submitted successfully',
   })
   @ApiStandardErrors([400, 401, 404, 500])
-  async create(@Body() dto: CreateReportDto, @CurrentUser() user: SanitizedUser): Promise<unknown> {
+  async create(
+    @Body() dto: CreateReportDto,
+    @CurrentUser() user: SanitizedUser,
+  ): Promise<ReportResponseDto> {
     return this.reportsService.create(dto, user);
   }
 
@@ -70,7 +73,7 @@ export class ReportsController {
     description: 'Report status updated',
   })
   @ApiStandardErrors([400, 401, 403, 404, 500])
-  async update(@Param('id') id: string, @Body() dto: UpdateReportDto): Promise<unknown> {
+  async update(@Param('id') id: string, @Body() dto: UpdateReportDto): Promise<ReportResponseDto> {
     return this.reportsService.update(id, dto);
   }
 

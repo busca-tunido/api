@@ -37,12 +37,7 @@ import {
   PriceHistogramResponseDto,
 } from './dto/pension-response.dto.js';
 import { UpdatePensionDto } from './dto/update-pension.dto.js';
-import {
-  type CitySummaryItem,
-  type PaginatedPensions,
-  PensionsService,
-  type PriceHistogram,
-} from './pensions.service.js';
+import { type CitySummaryItem, PensionsService, type PriceHistogram } from './pensions.service.js';
 
 @ApiTags('Pensions')
 @Controller('pensions')
@@ -58,7 +53,7 @@ export class PensionsController {
     description: 'Paginated list of pensions',
   })
   @ApiStandardErrors([400, 500])
-  async findAll(@Query() filter: FilterPensionsDto): Promise<PaginatedPensions<unknown>> {
+  async findAll(@Query() filter: FilterPensionsDto): ReturnType<PensionsService['findAll']> {
     return this.pensionsService.findAll(filter);
   }
 
@@ -86,7 +81,7 @@ export class PensionsController {
     description: 'List of pensions owned by landlord',
   })
   @ApiStandardErrors([401, 403, 500])
-  async getMine(@CurrentUser('id') userId: string): Promise<unknown> {
+  async getMine(@CurrentUser('id') userId: string): ReturnType<PensionsService['findMine']> {
     return this.pensionsService.findMine(userId);
   }
 
@@ -133,7 +128,7 @@ export class PensionsController {
   async findOne(
     @Param('idOrSlug') idOrSlug: string,
     @CurrentUser() user?: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<PensionsService['findBySlugOrId']> {
     return this.pensionsService.findBySlugOrId(idOrSlug, user);
   }
 
@@ -150,7 +145,7 @@ export class PensionsController {
   async create(
     @Body() dto: CreatePensionDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<PensionsService['create']> {
     return this.pensionsService.create(dto, user);
   }
 
@@ -168,7 +163,7 @@ export class PensionsController {
     @Param('id') id: string,
     @Body() dto: UpdatePensionDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<PensionsService['update']> {
     return this.pensionsService.update(id, dto, user);
   }
 

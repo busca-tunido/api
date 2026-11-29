@@ -21,12 +21,60 @@ const applySqlSoftDeleteFilter = (
   return { ...currentWhere, deletedAt: null };
 };
 
+const sqlRelations = new Map(
+  Prisma.dmmf.datamodel.models.map(({ name, fields }) => [
+    name,
+    fields.filter(({ kind }) => kind === 'object'),
+  ]),
+);
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function sanitizeNestedWhereFilters(model: string, value: unknown): void {
+  const args = asRecord(value);
+  const relations = sqlRelations.get(model);
+  if (!args || !relations) return;
+
+  for (const selections of [asRecord(args.include), asRecord(args.select)]) {
+    if (!selections) continue;
+
+    const count = asRecord(selections._count);
+    const countSelect = asRecord(count?.select);
+    for (const { name, type, isList } of relations) {
+      const softDeleteList = isList && SQL_SOFT_DELETE_MODELS.has(type);
+      const relation = selections[name];
+      const relationArgs = asRecord(relation);
+      if (softDeleteList && (relation === true || relationArgs)) {
+        selections[name] = {
+          ...relationArgs,
+          where: applySqlSoftDeleteFilter(asRecord(relationArgs?.where)),
+        };
+      }
+
+      sanitizeNestedWhereFilters(type, selections[name]);
+
+      if (softDeleteList && countSelect?.[name]) {
+        const countArgs = asRecord(countSelect[name]);
+        countSelect[name] = {
+          ...countArgs,
+          where: applySqlSoftDeleteFilter(asRecord(countArgs?.where)),
+        };
+      }
+    }
+  }
+}
+
 export const createSqlSoftDeleteExtension = (clientProvider: () => unknown) => {
   return Prisma.defineExtension({
     name: 'sqlSoftDelete',
     query: {
       $allModels: {
         async findMany({ model, args, query }) {
+          sanitizeNestedWhereFilters(model, args);
           if (SQL_SOFT_DELETE_MODELS.has(model)) {
             args.where = applySqlSoftDeleteFilter(
               args.where as Record<string, unknown> | undefined,
@@ -35,6 +83,7 @@ export const createSqlSoftDeleteExtension = (clientProvider: () => unknown) => {
           return query(args);
         },
         async findFirst({ model, args, query }) {
+          sanitizeNestedWhereFilters(model, args);
           if (SQL_SOFT_DELETE_MODELS.has(model)) {
             args.where = applySqlSoftDeleteFilter(
               args.where as Record<string, unknown> | undefined,
@@ -43,6 +92,7 @@ export const createSqlSoftDeleteExtension = (clientProvider: () => unknown) => {
           return query(args);
         },
         async findUnique({ model, args, query }) {
+          sanitizeNestedWhereFilters(model, args);
           if (SQL_SOFT_DELETE_MODELS.has(model) && args.where && typeof args.where === 'object') {
             const whereObj = args.where as Record<string, unknown>;
             const { deletedAt: _, ...cleanWhere } = whereObj;

@@ -6,22 +6,25 @@ This document provides general project context, domain rules, and development wo
 
 ## 1. Project Overview & Architecture
 
-BuscaTuNido API is a modular backend REST service built with TypeScript (Pure ESM), [NestJS](https://nestjs.com/) (Fastify adapter), and [Prisma ORM](https://www.prisma.io/) on top of [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database).
+BuscaTuNido API is a modular REST service built with TypeScript (Pure ESM), NestJS with Fastify, and Prisma over MongoDB Atlas and PostgreSQL (Neon). Cloudflare R2 provides S3-compatible object storage.
 
 ### High-Level Structure:
 
 - `src/main.ts`: Application bootstrap, middleware, OpenAPI/Swagger setup, and global pipes, filters, and interceptors.
 - `src/app.module.ts`: Root module wiring configuration, database access, and feature modules.
-- `src/prisma/`: Database connectivity and lifecycle (`PrismaModule`, `PrismaService`).
+- `src/prisma/` and `src/sql-prisma/`: Database connectivity and lifecycle via `PrismaService` for MongoDB and `SqlPrismaService` for PostgreSQL.
+- `src/storage/`: Object storage port and S3-compatible adapter for Cloudflare R2.
 - `src/common/`: Cross-cutting concerns (decorators, shared DTOs, exception filters, interceptors, error codes, and helpers).
 - `src/<feature>/`: Domain feature modules placed directly under `src/`.
-- `prisma/schema.prisma`: Database models, enums, indices, and embedded document structures.
+- `prisma/schema.prisma`: MongoDB models for pensions and reviews, including embedded data.
+- `prisma/schema.sql.prisma`: PostgreSQL models for relational data, configured with `SQL_DATABASE_URL`.
 - `scripts/seeds/`: Modular database seeding scripts and datasets (invoked via `prisma/seed.ts`).
 
 ### Database Management:
 
-- `pnpm run db:seed`: Seeds MongoDB with initial catalog, universities, users, and listings.
-- `pnpm run db:view`: Launches Prisma Studio for visual inspection.
+- `pnpm run prisma:generate`: Generates both Prisma clients.
+- `pnpm run db:seed`: Seeds PostgreSQL and MongoDB with catalog data, universities, users, and listings.
+- `pnpm run db:view` and `pnpm run db:view:sql`: Launch Prisma Studio for MongoDB and PostgreSQL, respectively.
 
 ---
 
@@ -64,8 +67,8 @@ BuscaTuNido API is a modular backend REST service built with TypeScript (Pure ES
 ## 3. Execution Workflow
 
 ```bash
-# PHASE 1: CONTRACT PREPARATION (Only if modifying prisma/schema.prisma)
-pnpm exec prisma generate
+# PHASE 1: CONTRACT PREPARATION (When either Prisma schema changes)
+pnpm run prisma:generate
 
 # PHASE 2: IMPLEMENT (Pure Logic, Controllers, Services & DTOs)
 # Do NOT run compilers, linters or test runners mid-implementation.
@@ -115,7 +118,7 @@ git commit -m "feat(module): descriptive single-line message"
    - **DTOs**: Mandatory for every `@Body()`, `@Query()`, and `@Param()`, combining `class-validator` / `class-transformer` rules with OpenAPI decorators.
 
 4. **Database Access with Prisma ORM**:
-   - Always inject and utilize `PrismaService` for database queries.
+   - Inject `PrismaService` for MongoDB queries and `SqlPrismaService` for PostgreSQL queries.
    - Wrap multi-step relational operations in atomic transactions (`this.prisma.$transaction(...)`).
    - Map Prisma errors cleanly (`P2002` -> `ConflictException`, `P2025` -> `NotFoundException`).
 

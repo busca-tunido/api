@@ -9,7 +9,7 @@ import {
 } from '../common/decorators/api-envelope-response.decorator.js';
 import { DeleteResultResponseDto } from '../pensions/dto/pension-response.dto.js';
 import { CreateRoomDto } from './dto/create-room.dto.js';
-import { RoomResponseDto } from './dto/room-response.dto.js';
+import { RoomDetailResponseDto, RoomResponseDto } from './dto/room-response.dto.js';
 import { UpdateRoomDto } from './dto/update-room.dto.js';
 import { RoomsService } from './rooms.service.js';
 
@@ -29,7 +29,9 @@ export class RoomsController {
     description: 'List of rooms',
   })
   @ApiStandardErrors([401, 404, 500])
-  async findByPension(@Param('pensionId') pensionId: string): Promise<unknown[]> {
+  async findByPension(
+    @Param('pensionId') pensionId: string,
+  ): ReturnType<RoomsService['findByPension']> {
     return this.roomsService.findByPension(pensionId);
   }
 
@@ -38,12 +40,12 @@ export class RoomsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get room by ID' })
   @ApiParam({ name: 'id', type: String, description: 'ID de la habitación' })
-  @ApiEnvelopeResponse(RoomResponseDto, {
+  @ApiEnvelopeResponse(RoomDetailResponseDto, {
     status: 200,
     description: 'Room details',
   })
   @ApiStandardErrors([401, 404, 500])
-  async findOne(@Param('id') id: string): Promise<unknown> {
+  async findOne(@Param('id') id: string): ReturnType<RoomsService['findById']> {
     return this.roomsService.findById(id);
   }
 
@@ -61,7 +63,7 @@ export class RoomsController {
     @Param('pensionId') pensionId: string,
     @Body() dto: CreateRoomDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<RoomsService['create']> {
     return this.roomsService.create(pensionId, dto, user);
   }
 
@@ -79,7 +81,7 @@ export class RoomsController {
     @Param('id') id: string,
     @Body() dto: UpdateRoomDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<RoomsService['update']> {
     return this.roomsService.update(id, dto, user);
   }
 

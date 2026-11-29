@@ -13,10 +13,18 @@ import { PrismaService } from './prisma/prisma.service.js';
 import { SqlPrismaService } from './sql-prisma/sql-prisma.service.js';
 
 export class DatabaseStatusesDto {
-  @ApiProperty({ enum: ['connected', 'disconnected'], example: 'connected' })
+  @ApiProperty({
+    enum: ['connected', 'disconnected'],
+    enumName: 'DatabaseConnectionStatus',
+    example: 'connected',
+  })
   mongodb!: 'connected' | 'disconnected';
 
-  @ApiProperty({ enum: ['connected', 'disconnected'], example: 'connected' })
+  @ApiProperty({
+    enum: ['connected', 'disconnected'],
+    enumName: 'DatabaseConnectionStatus',
+    example: 'connected',
+  })
   postgresql!: 'connected' | 'disconnected';
 }
 

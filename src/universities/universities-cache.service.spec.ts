@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SqlPrismaService } from '../sql-prisma/sql-prisma.service.js';
 import { UniversitiesCacheService } from './universities-cache.service.js';
 
@@ -16,6 +16,10 @@ type MockSqlPrismaService = {
 
 describe('UniversitiesCacheService', () => {
   const originalSkipDbConnect = process.env.SKIP_DB_CONNECT;
+
+  beforeEach(() => {
+    process.env.SKIP_DB_CONNECT = 'false';
+  });
 
   afterEach(() => {
     if (originalSkipDbConnect === undefined) {

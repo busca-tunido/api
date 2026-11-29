@@ -106,7 +106,7 @@ export const ApiPaginatedEnvelopeResponse = <TItemModel extends Type<unknown>>(
 };
 
 export const ApiStandardErrors = (
-  errors: Array<400 | 401 | 403 | 404 | 409 | 429 | 500> = [400, 401, 500],
+  errors: Array<400 | 401 | 403 | 404 | 409 | 413 | 429 | 500> = [400, 401, 500],
 ): MethodDecorator => {
   const descriptions: Record<number, string> = {
     400: 'Solicitud inválida o error de validación de datos',
@@ -114,6 +114,7 @@ export const ApiStandardErrors = (
     403: 'Acceso prohibido / permisos insuficientes',
     404: 'Recurso no encontrado',
     409: 'Conflicto con el estado actual del recurso',
+    413: 'El archivo supera el tamaño máximo permitido',
     429: 'Demasiadas solicitudes / límite de tasa excedido',
     500: 'Error interno del servidor',
   };

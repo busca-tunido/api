@@ -5,7 +5,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { SqlPrismaService } from '../sql-prisma/sql-prisma.service.js';
 import type { CampusAreaResponseDto, GeoCoordinateDto } from './dto/campus-area.dto.js';
 import type { CreateUniversityDto } from './dto/create-university.dto.js';
-import type { UniversityResponseDto } from './dto/university-response.dto.js';
+import type {
+  UniversityDetailResponseDto,
+  UniversityResponseDto,
+} from './dto/university-response.dto.js';
 import type { UpdateUniversityDto } from './dto/update-university.dto.js';
 import { UniversitiesCacheService } from './universities-cache.service.js';
 
@@ -15,23 +18,6 @@ export type UniversityDomainMatch = {
   shortName: string | null;
   city: string;
   address: string;
-};
-
-export type NearbyPensionItem = {
-  id: string;
-  slug: string;
-  title: string;
-  baseMonthlyPrice: number;
-  ratingAverage: number;
-  ratingCount: number;
-};
-
-export type UniversityNearbyPensionEntry = NearbyPensionItem & {
-  pension: NearbyPensionItem;
-};
-
-export type UniversityDetailResponse = UniversityResponseDto & {
-  nearbyPensions: UniversityNearbyPensionEntry[];
 };
 
 type CampusAreaRow = {
@@ -316,7 +302,7 @@ export class UniversitiesService {
     return areas;
   }
 
-  async findById(id: string): Promise<UniversityDetailResponse> {
+  async findById(id: string): Promise<UniversityDetailResponseDto> {
     const university = await this.sqlPrisma.university.findUnique({
       where: { id },
       select: UNIVERSITY_PUBLIC_SELECT,

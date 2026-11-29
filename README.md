@@ -1,80 +1,34 @@
 # BuscaTuNido API
 
-Backend REST service for BuscaTuNido, built with NestJS, Prisma ORM, and MongoDB Atlas.
+REST API built with NestJS, Fastify, TypeScript and Prisma.
 
-## Public Deployments & Links
+- MongoDB Atlas stores pensions and reviews using `prisma/schema.prisma`.
+- PostgreSQL (Neon) stores users, universities, amenities, favorites, reports and proposals using `prisma/schema.sql.prisma`.
+- Cloudflare R2 serves uploaded media through the S3-compatible adapter in `src/storage/`.
 
-- **API (Production)**: [https://buscatunido-api.onrender.com](https://buscatunido-api.onrender.com)
-- **Swagger / OpenAPI Documentation**: [https://buscatunido-api.onrender.com/api/docs](https://buscatunido-api.onrender.com/api/docs)
-- **Official Web App (Frontend)**: [https://buscatunido.vercel.app/](https://buscatunido.vercel.app/)
+## Local development
 
-## Features
-
-- **Authentication & Roles**: JWT auth with student email domain validation and role-based guards (STUDENT, LANDLORD, ADMIN, MODERATOR).
-- **Listings & Amenities**: Comprehensive pension, room, amenity, and rule management.
-- **Reviews & Bookings**: Verification-backed student reviews, ratings, and application tracking.
-- **OpenAPI / Swagger**: Auto-generated interactive API docs at `/api/docs`.
-
-## Tech Stack
-
-- **Framework**: [NestJS](https://nestjs.com/)
-- **ORM & Database**: [Prisma ORM](https://www.prisma.io/) on [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database)
-- **Linter & Formatter**: [Biome](https://biomejs.dev/)
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js >= 20
-- pnpm >= 9
-- MongoDB Atlas connection string (or cluster access)
-
-### Environment Configuration
-
-Copy `.env.example` to `.env` and set your local environment variables:
+Use Node.js 24 and pnpm 12.21.0. Copy `.env.example` to `.env` and configure `DATABASE_URL`, `SQL_DATABASE_URL`, `JWT_SECRET` and the storage and moderator settings for your environment. Set `PUBLIC_CORS_ORIGIN` to the frontend origin and `PUBLIC_JWT_EXPIRATION` to the desired token lifetime.
 
 ```bash
-cp .env.example .env
-```
-
-### Local Execution Workflow
-
-```bash
-# 1. Install dependencies
-pnpm install
-
-# 2. Seed database with amenities, universities, and listings
+pnpm install --frozen-lockfile
+pnpm run prisma:generate
 pnpm run db:seed
-
-# 3. Start NestJS development server (http://localhost:4000 and Swagger docs at /api/docs)
 pnpm start:dev
 ```
 
----
-
-## Production Deployment (Server)
-
-The API is continuously deployed and automated in the cloud via [Render](https://render.com/):
-
-- **Service**: Render Web Service
-- **Public URL**: [https://buscatunido-api.onrender.com](https://buscatunido-api.onrender.com)
-- **OpenAPI Documentation**: [https://buscatunido-api.onrender.com/api/docs](https://buscatunido-api.onrender.com/api/docs)
-- **Connected Repository**: `busca-tunido/api` (branch: `main`)
-- **Auto-deploy**: Triggered automatically on every push to the `main` branch.
-
-### Render Deployment Pipeline
+The API listens on port 4000 by default. Swagger runs at `/api/docs`. Use `pnpm run db:view` for MongoDB and `pnpm run db:view:sql` for PostgreSQL.
 
 ```bash
-# Build Command: install dependencies, generate Prisma Client, and compile with nest build
-pnpm install && pnpm run build
-
-# Start Command: start production server (node dist/main)
-pnpm run start:prod
+pnpm run review
+pnpm run test
+pnpm run test:e2e
 ```
 
-**Render Environment Variables**:
-- `NODE_ENV`: `production`
-- `DATABASE_URL`: MongoDB Atlas connection string (with SSL & replica set).
-- `JWT_SECRET`: Secret key for signing and verifying JWT tokens.
-- `JWT_EXPIRATION`: Session token duration (e.g., `7d`).
-- `CORS_ORIGIN`: `https://buscatunido.vercel.app` (enables cross-origin communication with the official Vercel web frontend).
+The E2E suite requires isolated test databases. Set `MONGODB_URI_TEST` and `SQL_DATABASE_URL_TEST` and configure the moderator credentials before running it.
+
+## Deployment
+
+The multi-stage `Dockerfile` targets Cloud Run. Set production values from `.env.example` through the deployment environment, including the Turnstile secret and Cloudflare R2 credentials. Use the API URL assigned to that deployment for `API_INTERNAL_URL` in the frontend. Swagger is served at `/api/docs` on the API host.
+
+Run `just openapi` from the monorepo root whenever an endpoint or DTO changes.

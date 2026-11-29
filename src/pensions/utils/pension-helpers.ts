@@ -160,7 +160,7 @@ export const formatPensionItem = (
   pension: PensionDocRaw,
   limitImages = 3,
   view: PensionViewModeValue = 'full',
-): Record<string, unknown> => {
+) => {
   const effectiveImageLimit = view === 'map' ? 1 : limitImages;
   const images = (pension.images || [])
     .slice()

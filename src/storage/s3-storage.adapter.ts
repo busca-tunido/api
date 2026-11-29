@@ -106,8 +106,6 @@ export class S3StorageAdapter implements ObjectStoragePort {
         region,
         credentials,
         forcePathStyle: true,
-        // Disable automatic flexible CRC32 checksums so presigned PUT URLs work cleanly
-        // with direct browser fetch() uploads on Cloudflare R2, Backblaze B2, and MinIO.
         requestChecksumCalculation: 'WHEN_REQUIRED',
         responseChecksumValidation: 'WHEN_REQUIRED',
       });

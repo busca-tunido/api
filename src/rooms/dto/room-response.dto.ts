@@ -6,6 +6,23 @@ export enum BathType {
   SHARED = 'SHARED',
 }
 
+export class RoomPensionSummaryDto {
+  @ApiProperty({ type: String })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  title!: string;
+
+  @ApiProperty({ type: String })
+  slug!: string;
+
+  @ApiProperty({ type: String })
+  city!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  landlordId!: string | null;
+}
+
 export class RoomResponseDto {
   @ApiProperty({ type: String, example: 'room-123' })
   id!: string;
@@ -70,4 +87,12 @@ export class RoomResponseDto {
 
   @ApiProperty({ type: Date, example: '2026-03-01T00:00:00.000Z' })
   updatedAt!: Date;
+
+  @ApiProperty({ type: Date, nullable: true })
+  deletedAt!: Date | null;
+}
+
+export class RoomDetailResponseDto extends RoomResponseDto {
+  @ApiProperty({ type: () => RoomPensionSummaryDto })
+  pension!: RoomPensionSummaryDto;
 }

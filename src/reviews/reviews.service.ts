@@ -1,16 +1,19 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, Review } from '@prisma/client';
 import { Role, type Prisma as SqlPrisma } from '@prisma/sql-client';
 import type { SanitizedUser } from '../auth/types/auth.types.js';
+import { isValidObjectId } from '../common/utils/string.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SqlPrismaService } from '../sql-prisma/sql-prisma.service.js';
 import type { CreateReviewDto } from './dto/create-review.dto.js';
 import { FilterReviewsDto } from './dto/filter-reviews.dto.js';
+import type { ReviewResponseDto, StudentStayResponseDto } from './dto/review-response.dto.js';
 import type { UpdateReviewDto } from './dto/update-review.dto.js';
 
 export type ReviewSummary = {
@@ -100,6 +103,15 @@ type ReviewAliasedInput = {
   quietnessRating: number | null;
   helpfulUserIds?: string[] | null;
   user?: ReviewUserPayload | null;
+};
+
+type HydratedReview = Review & { user: ReviewUserPayload | null };
+type ReviewListItem = ReturnType<typeof buildReviewAliases<HydratedReview>> & {
+  stayDuration: Review['stayDurationCategory'];
+};
+type MutatedReview = ReturnType<typeof formatMutatedReview<HydratedReview>>;
+type StudentStay = Omit<StudentStayResponseDto, 'review'> & {
+  review: Omit<ReviewResponseDto, 'createdAt'> & { createdAt: string };
 };
 
 const REVIEW_USER_SELECT = {
@@ -275,7 +287,11 @@ export class ReviewsService {
     pensionId: string,
     filter: FilterReviewsDto = new FilterReviewsDto(),
     currentUserId?: string,
-  ): Promise<PaginatedReviews> {
+  ): Promise<PaginatedReviews<ReviewListItem>> {
+    if (!isValidObjectId(pensionId)) {
+      throw new BadRequestException('El identificador de la pensión es inválido.');
+    }
+
     const page = Math.max(1, Number(filter.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(filter.limit) || 10));
     const skip = (page - 1) * limit;
@@ -353,7 +369,7 @@ export class ReviewsService {
     };
   }
 
-  async findUserStays(userId: string): Promise<unknown[]> {
+  async findUserStays(userId: string): Promise<StudentStay[]> {
     const rawReviews = await this.prisma.review.findMany({
       where: {
         userId,
@@ -448,7 +464,15 @@ export class ReviewsService {
     });
   }
 
-  async create(pensionId: string, dto: CreateReviewDto, user: SanitizedUser): Promise<unknown> {
+  async create(
+    pensionId: string,
+    dto: CreateReviewDto,
+    user: SanitizedUser,
+  ): Promise<MutatedReview> {
+    if (!isValidObjectId(pensionId)) {
+      throw new BadRequestException('El identificador de la pensión es inválido.');
+    }
+
     const [pension, existing] = await Promise.all([
       this.prisma.pension.findUnique({
         where: { id: pensionId },
@@ -487,7 +511,7 @@ export class ReviewsService {
     return formatMutatedReview(hydratedReview);
   }
 
-  async update(id: string, dto: UpdateReviewDto, user: SanitizedUser): Promise<unknown> {
+  async update(id: string, dto: UpdateReviewDto, user: SanitizedUser): Promise<MutatedReview> {
     const review = await this.findOwnedReviewOrThrow(id, user, 'edit');
 
     const updated = await this.prisma.review.update({
@@ -551,6 +575,10 @@ export class ReviewsService {
   }
 
   async voteHelpful(id: string, userId: string): Promise<{ helpfulCount: number; voted: boolean }> {
+    if (!isValidObjectId(id)) {
+      throw new BadRequestException('El identificador de la reseña es inválido.');
+    }
+
     const review = await this.prisma.review.findFirst({
       where: {
         id,
@@ -584,6 +612,10 @@ export class ReviewsService {
   }
 
   async findUserHelpfulVotes(userId: string, pensionId?: string): Promise<{ reviewIds: string[] }> {
+    if (pensionId && !isValidObjectId(pensionId)) {
+      throw new BadRequestException('El identificador de la pensión es inválido.');
+    }
+
     const reviews = await this.prisma.review.findMany({
       where: {
         helpfulUserIds: { has: userId },

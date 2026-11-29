@@ -41,7 +41,7 @@ export class FavoritesController {
     description: 'List of user favorites',
   })
   @ApiStandardErrors([401, 500])
-  async findAll(@CurrentUser() user: SanitizedUser): Promise<unknown[]> {
+  async findAll(@CurrentUser() user: SanitizedUser): Promise<FavoriteItemResponseDto[]> {
     return this.favoritesService.findAllByUser(user.id);
   }
 

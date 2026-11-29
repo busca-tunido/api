@@ -13,10 +13,10 @@ import type { Observable } from 'rxjs';
 
 export const CACHE_CONTROL_METADATA_KEY = 'cache_control:options';
 
-export interface CacheControlOptions {
+export type CacheControlOptions = {
   maxAgeSeconds: number;
   staleWhileRevalidateSeconds?: number;
-}
+};
 
 export function CacheControl(
   maxAgeSeconds: number,

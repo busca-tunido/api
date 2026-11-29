@@ -9,6 +9,7 @@ export class PresignUploadRequestDto {
   @ApiProperty({
     type: String,
     enum: ['image/webp'],
+    enumName: 'PresignedUploadContentType',
     example: 'image/webp',
     description: 'MIME type strict requirement for direct browser-to-storage presigned uploads',
   })

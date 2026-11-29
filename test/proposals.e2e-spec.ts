@@ -9,6 +9,14 @@ describe('Proposals & Moderation E2E', () => {
   let targetPensionId: string;
 
   beforeAll(async () => {
+    const moderatorEmail = process.env.PUBLIC_MODERATOR_EMAIL?.trim();
+    const moderatorPassword = process.env.MODERATOR_PASSWORD;
+    if (!moderatorEmail || !moderatorPassword) {
+      throw new Error(
+        'Set PUBLIC_MODERATOR_EMAIL and MODERATOR_PASSWORD for the seeded test moderator.',
+      );
+    }
+
     app = await createTestApp();
 
     const studentLogin = await app.inject({
@@ -25,10 +33,11 @@ describe('Proposals & Moderation E2E', () => {
       method: 'POST',
       url: '/auth/login',
       payload: {
-        email: 'moderador@buscatunido.cl',
-        password: 'Password123!',
+        email: moderatorEmail,
+        password: moderatorPassword,
       },
     });
+    expect(modLogin.statusCode).toBe(200);
     moderatorToken = JSON.parse(modLogin.payload).data.accessToken;
 
     const listRes = await app.inject({
@@ -39,7 +48,7 @@ describe('Proposals & Moderation E2E', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('should reject unprivileged student from accessing moderation endpoints with 403', async () => {
@@ -74,7 +83,6 @@ describe('Proposals & Moderation E2E', () => {
     const proposalId = JSON.parse(submitRes.payload).data.id;
     expect(proposalId).toBeDefined();
 
-    // Moderator inspects diff
     const diffRes = await app.inject({
       method: 'GET',
       url: `/moderation/proposals/${proposalId}`,
@@ -87,7 +95,6 @@ describe('Proposals & Moderation E2E', () => {
     const diffBody = JSON.parse(diffRes.payload).data;
     expect(diffBody.diff.curfewTime.proposed).toBe('23:45');
 
-    // Moderator approves proposal
     const reviewRes = await app.inject({
       method: 'PATCH',
       url: `/moderation/proposals/${proposalId}/review`,
@@ -102,7 +109,6 @@ describe('Proposals & Moderation E2E', () => {
 
     expect(reviewRes.statusCode).toBe(200);
 
-    // Verify pension active listing has curfewTime updated
     const pensionRes = await app.inject({
       method: 'GET',
       url: `/pensions/${targetPensionId}`,

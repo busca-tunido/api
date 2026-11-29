@@ -64,8 +64,8 @@ export class ReportResponseDto {
   })
   resolutionNotes?: string | null;
 
-  @ApiPropertyOptional({ type: () => ReportPensionSummaryDto })
-  pension?: ReportPensionSummaryDto;
+  @ApiPropertyOptional({ type: () => ReportPensionSummaryDto, nullable: true })
+  pension?: ReportPensionSummaryDto | null;
 
   @ApiPropertyOptional({ type: () => ReportUserSummaryDto })
   user?: ReportUserSummaryDto;
@@ -75,4 +75,7 @@ export class ReportResponseDto {
 
   @ApiProperty({ type: Date, example: '2026-03-01T00:00:00.000Z' })
   updatedAt!: Date;
+
+  @ApiProperty({ type: Date, nullable: true })
+  deletedAt!: Date | null;
 }

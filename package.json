@@ -6,8 +6,14 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": "24.x",
+    "pnpm": "12.21.0"
+  },
   "scripts": {
-    "build": "prisma generate && nest build",
+    "build": "pnpm prisma:generate && nest build",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma && prisma generate --schema=prisma/schema.sql.prisma",
     "build:local": "pnpm db:seed && nest build",
     "deploy": "nest deploy",
     "start": "nest start",
@@ -20,7 +26,8 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:seed": "prisma db seed",
-    "db:view": "prisma studio",
+    "db:view": "prisma studio --schema=prisma/schema.prisma",
+    "db:view:sql": "prisma studio --schema=prisma/schema.sql.prisma",
     "format": "biome format --write .",
     "lint": "biome lint .",
     "check": "biome check --write .",

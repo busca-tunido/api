@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ProposalType } from '@prisma/sql-client';
-import { IsEnum, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsEnum, IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { ProposalChangesDto } from './proposal-changes.dto.js';
 
 export class CreateProposalDto {
   @ApiProperty({
@@ -12,8 +14,7 @@ export class CreateProposalDto {
   type!: ProposalType;
 
   @ApiProperty({
-    type: 'object',
-    additionalProperties: true,
+    type: ProposalChangesDto,
     example: {
       curfewTime: '23:30',
       quietHoursStart: '22:00',
@@ -23,7 +24,9 @@ export class CreateProposalDto {
     description: 'Object with proposed field corrections or amenities diff',
   })
   @IsObject()
-  proposedChanges!: Record<string, unknown>;
+  @ValidateNested()
+  @Type(() => ProposalChangesDto)
+  proposedChanges!: ProposalChangesDto;
 
   @ApiPropertyOptional({ example: 'Actualización tras consulta presencial.', maxLength: 500 })
   @IsOptional()

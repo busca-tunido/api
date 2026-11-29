@@ -7,7 +7,6 @@ import { isValidObjectId, slugify } from '../common/utils/string.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SqlPrismaService } from '../sql-prisma/sql-prisma.service.js';
 import { UniversitiesCacheService } from '../universities/universities-cache.service.js';
-import { AMENITY_CATALOG_ITEMS } from './constants/amenities-catalog.js';
 import { findCityCenter } from './constants/city-centers.js';
 import type { CreatePensionDto } from './dto/create-pension.dto.js';
 import type { FilterPensionsDto } from './dto/filter-pensions.dto.js';
@@ -34,6 +33,14 @@ import {
 } from './utils/pension-helpers.js';
 
 export type { CitySummaryItem, PaginatedPensions, PriceHistogram, PriceHistogramBin };
+
+type PensionItem = ReturnType<typeof formatPensionItem>;
+type LandlordPensionItem = Omit<PensionDocRaw, 'rooms'> & {
+  pendingProposalsCount: number;
+  availableRoomsCount: number;
+  rooms: NonNullable<PensionDocRaw['rooms']>;
+};
+
 export { calculateHaversineDistanceKm, calculateRelevanceScore };
 
 @Injectable()
@@ -174,7 +181,7 @@ export class PensionsService {
     return where;
   }
 
-  async findAll(filter: FilterPensionsDto): Promise<PaginatedPensions<unknown>> {
+  async findAll(filter: FilterPensionsDto): Promise<PaginatedPensions<PensionItem>> {
     const page = Math.max(1, filter.page || 1);
     const limit = Math.max(1, Math.min(50, filter.limit || 12));
     const skip = (page - 1) * limit;
@@ -459,7 +466,7 @@ export class PensionsService {
     };
   }
 
-  async findMine(userId: string): Promise<unknown> {
+  async findMine(userId: string): Promise<LandlordPensionItem[]> {
     const pensions = await this.prisma.pension.findMany({
       where: { landlordId: userId, deletedAt: null },
       include: {
@@ -518,7 +525,7 @@ export class PensionsService {
     });
   }
 
-  async findBySlugOrId(idOrSlug: string, _user?: SanitizedUser | null): Promise<unknown> {
+  async findBySlugOrId(idOrSlug: string, _user?: SanitizedUser | null): Promise<PensionItem> {
     const pension = await this.prisma.pension.findFirst({
       where: isValidObjectId(idOrSlug)
         ? { OR: [{ id: idOrSlug }, { slug: idOrSlug }] }
@@ -553,23 +560,16 @@ export class PensionsService {
   }
 
   async getAmenitiesCatalog(): Promise<PensionAmenityCatalogItemDto[]> {
-    try {
-      const dbAmenities = await this.sqlPrisma.amenity.findMany({
-        where: { deletedAt: null },
-        orderBy: [{ category: 'asc' }, { name: 'asc' }],
-      });
-
-      if (dbAmenities && dbAmenities.length > 0) {
-        return dbAmenities.map((a) => ({
-          slug: a.slug,
-          name: a.name,
-          category: a.category,
-          iconKey: a.iconKey ?? null,
-        }));
-      }
-    } catch {}
-
-    return [...AMENITY_CATALOG_ITEMS];
+    const amenities = await this.sqlPrisma.amenity.findMany({
+      where: { deletedAt: null },
+      orderBy: [{ category: 'asc' }, { name: 'asc' }],
+    });
+    return amenities.map(({ slug, name, category, iconKey }) => ({
+      slug,
+      name,
+      category,
+      iconKey,
+    }));
   }
 
   private async resolveNearbyUniversities(
@@ -606,7 +606,7 @@ export class PensionsService {
     return undefined;
   }
 
-  async create(dto: CreatePensionDto, landlord: SanitizedUser): Promise<unknown> {
+  async create(dto: CreatePensionDto, landlord: SanitizedUser): Promise<PensionItem> {
     const slug = `${slugify(dto.title)}-${Math.random().toString(36).substring(2, 7)}`;
     const { amenitySlugs, nearbyUniversityId, distanceMeters, images, ...pensionData } = dto;
     const { amenities, internetIncluded } = normalizeAmenitiesAndInternet(
@@ -646,7 +646,7 @@ export class PensionsService {
     return formatPensionItem(created as unknown as PensionDocRaw, 100);
   }
 
-  async update(id: string, dto: UpdatePensionDto, user: SanitizedUser): Promise<unknown> {
+  async update(id: string, dto: UpdatePensionDto, user: SanitizedUser): Promise<PensionItem> {
     const pension = await this.prisma.pension.findUnique({ where: { id } });
 
     if (!pension) {

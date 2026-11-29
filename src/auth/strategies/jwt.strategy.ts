@@ -28,6 +28,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         isEmailVerified: true,
         universityId: true,
+        university: { select: { name: true } },
         createdAt: true,
         updatedAt: true,
         deletedAt: true,
@@ -38,7 +39,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User account not found or deactivated');
     }
 
-    const { deletedAt, ...sanitized } = user;
-    return sanitized;
+    const { deletedAt, university, ...sanitized } = user;
+    return { ...sanitized, universityName: university?.name ?? null };
   }
 }
