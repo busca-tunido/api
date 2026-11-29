@@ -1,5 +1,5 @@
 import { ApiPropertyOptional, PartialType, PickType } from '@nestjs/swagger';
-import { IsArray, IsOptional, Matches } from 'class-validator';
+import { IsArray, IsBoolean, IsOptional, Matches } from 'class-validator';
 import { CreatePensionDto } from '../../pensions/dto/create-pension.dto.js';
 
 export class ProposalChangesDto extends PartialType(
@@ -11,19 +11,47 @@ export class ProposalChangesDto extends PartialType(
     'neighborhood',
     'baseMonthlyPrice',
     'deposit',
-    'waterIncluded',
-    'electricityIncluded',
-    'gasIncluded',
-    'internetIncluded',
     'curfewTime',
     'quietHoursStart',
     'quietHoursEnd',
-    'guestsAllowed',
-    'petsAllowed',
-    'smokingAllowed',
   ]),
   { skipNullProperties: false },
 ) {
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  waterIncluded?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  electricityIncluded?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  gasIncluded?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  internetIncluded?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  guestsAllowed?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  petsAllowed?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  smokingAllowed?: boolean;
+
   @ApiPropertyOptional({ type: [String], example: ['sala-estudio'] })
   @IsOptional()
   @IsArray()
