@@ -6,6 +6,8 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { Prisma as MongoPrisma } from '@prisma/client';
+import { Prisma as SqlPrisma } from '@prisma/sql-client';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ApiErrorCode } from '../types/error-codes.js';
 
@@ -17,6 +19,17 @@ export type ErrorEnvelope = {
   message: string;
   errorCode: ApiErrorCode;
   errors: unknown;
+  requiresCaptcha?: boolean;
+  retryAfterSeconds?: number;
+};
+
+const PRISMA_HTTP_ERRORS: Readonly<Record<string, { status: HttpStatus; message: string }>> = {
+  P2002: { status: HttpStatus.CONFLICT, message: 'Ya existe un registro con esos datos.' },
+  P2025: { status: HttpStatus.NOT_FOUND, message: 'No se encontró el registro solicitado.' },
+  P2023: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'El identificador o valor enviado es inválido.',
+  },
 };
 
 function resolveErrorCode(status: number, message: string, explicitCode?: unknown): ApiErrorCode {
@@ -97,6 +110,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let message = 'Internal server error';
     let errors: unknown = null;
     let explicitCode: unknown;
+    let requiresCaptcha: boolean | undefined;
+    let retryAfterSeconds: number | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -122,11 +137,28 @@ export class HttpExceptionFilter implements ExceptionFilter {
         if (body.errorCode !== undefined) {
           explicitCode = body.errorCode;
         }
+
+        if (status === HttpStatus.TOO_MANY_REQUESTS) {
+          if (typeof body.requiresCaptcha === 'boolean') {
+            requiresCaptcha = body.requiresCaptcha;
+          }
+          if (typeof body.retryAfterSeconds === 'number' && body.retryAfterSeconds > 0) {
+            retryAfterSeconds = body.retryAfterSeconds;
+          }
+        }
       }
     } else if (exception instanceof Error) {
       const err = exception as Error & { code?: string; statusCode?: number };
+      const prismaError =
+        exception instanceof MongoPrisma.PrismaClientKnownRequestError ||
+        exception instanceof SqlPrisma.PrismaClientKnownRequestError
+          ? PRISMA_HTTP_ERRORS[exception.code]
+          : undefined;
 
-      if (
+      if (prismaError) {
+        status = prismaError.status;
+        message = prismaError.message;
+      } else if (
         err.code === 'ERR_STREAM_PREMATURE_CLOSE' ||
         err.code === 'FST_MP_PREMATURE_CLOSE' ||
         err.message?.toLowerCase().includes('premature close')
@@ -161,10 +193,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
       message,
       errorCode: resolveErrorCode(status, message, explicitCode),
       errors,
+      ...(requiresCaptcha === undefined ? {} : { requiresCaptcha }),
+      ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
     };
 
     if (typeof response?.header === 'function') {
       response.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+      if (retryAfterSeconds !== undefined) {
+        response.header('Retry-After', String(retryAfterSeconds));
+      }
     }
 
     response.status(status).send(errorPayload);

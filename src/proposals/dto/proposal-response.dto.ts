@@ -1,5 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ProposalStatus, ProposalType } from '@prisma/sql-client';
+import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger';
+import { type Prisma, ProposalStatus, ProposalType } from '@prisma/sql-client';
 import { PaginationMetaDto } from '../../common/dto/pagination.dto.js';
 
 export class ProposalUserDto {
@@ -45,7 +45,10 @@ export class ProposalResponseDto {
     additionalProperties: true,
     example: { baseMonthlyPrice: 280000 },
   })
-  proposedChanges!: Record<string, unknown>;
+  proposedChanges!: Prisma.JsonValue;
+
+  @ApiProperty({ type: 'object', additionalProperties: true, nullable: true })
+  appliedChanges!: Prisma.JsonValue;
 
   @ApiPropertyOptional({ type: String, nullable: true, example: 'El dueño actualizó los precios.' })
   submissionNotes?: string | null;
@@ -53,8 +56,8 @@ export class ProposalResponseDto {
   @ApiPropertyOptional({ type: String, nullable: true, example: 'Verificado con el propietario.' })
   reviewNotes?: string | null;
 
-  @ApiProperty({ type: () => ProposalUserDto })
-  submittedBy!: ProposalUserDto;
+  @ApiPropertyOptional({ type: () => ProposalUserDto })
+  submittedBy?: ProposalUserDto;
 
   @ApiPropertyOptional({ type: () => ProposalUserDto, nullable: true })
   reviewedBy?: ProposalUserDto | null;
@@ -62,13 +65,55 @@ export class ProposalResponseDto {
   @ApiProperty({ type: Date, example: '2026-03-01T00:00:00.000Z' })
   createdAt!: Date;
 
-  @ApiProperty({ type: Date, example: '2026-03-01T00:00:00.000Z' })
-  updatedAt!: Date;
+  @ApiProperty({ type: Date, nullable: true })
+  reviewedAt!: Date | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  reviewedById!: string | null;
+}
+
+export class ProposalPensionContextDto {
+  @ApiProperty({ type: String })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  title!: string;
+
+  @ApiProperty({ type: String })
+  address!: string;
+
+  @ApiProperty({ type: String })
+  city!: string;
+}
+
+export class ModerationProposalResponseDto extends ProposalResponseDto {
+  @ApiProperty({ type: () => ProposalPensionContextDto, nullable: true })
+  pension!: ProposalPensionContextDto | null;
+}
+
+export class ProposalFieldDiffDto {
+  @ApiProperty({ description: 'Current value of the field, or null when absent.' })
+  current!: unknown;
+
+  @ApiProperty({ description: 'Proposed value of the field.' })
+  proposed!: unknown;
+}
+
+@ApiExtraModels(ProposalFieldDiffDto)
+export class ProposalWithDiffResponseDto {
+  @ApiProperty({ type: () => ModerationProposalResponseDto })
+  proposal!: ModerationProposalResponseDto;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { $ref: getSchemaPath(ProposalFieldDiffDto) },
+  })
+  diff!: Record<string, ProposalFieldDiffDto>;
 }
 
 export class PaginatedProposalsResponseDto {
-  @ApiProperty({ type: () => [ProposalResponseDto] })
-  items!: ProposalResponseDto[];
+  @ApiProperty({ type: () => [ModerationProposalResponseDto] })
+  items!: ModerationProposalResponseDto[];
 
   @ApiProperty({ type: () => PaginationMetaDto })
   pagination!: PaginationMetaDto;

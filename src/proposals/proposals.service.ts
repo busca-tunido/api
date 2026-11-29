@@ -4,12 +4,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma as MongoPrisma } from '@prisma/client';
-import { type Prisma, ProposalStatus, Role } from '@prisma/sql-client';
+import type { Prisma as MongoPrisma, Pension } from '@prisma/client';
+import { type PensionProposal, type Prisma, ProposalStatus, Role } from '@prisma/sql-client';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import type { SanitizedUser } from '../auth/types/auth.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SqlPrismaService } from '../sql-prisma/sql-prisma.service.js';
 import type { CreateProposalDto } from './dto/create-proposal.dto.js';
+import { ProposalChangesDto } from './dto/proposal-changes.dto.js';
 import type { ReviewProposalDto } from './dto/review-proposal.dto.js';
 
 const PROPOSAL_SUBMITTER_SELECT = {
@@ -25,6 +28,49 @@ const PROPOSAL_NAME_SELECT = {
   lastName: true,
 } satisfies Prisma.UserSelect;
 
+type ProposalWithSubmitter = Prisma.PensionProposalGetPayload<{
+  include: { submittedBy: { select: typeof PROPOSAL_SUBMITTER_SELECT } };
+}>;
+
+type ProposalWithParticipants = Prisma.PensionProposalGetPayload<{
+  include: {
+    submittedBy: { select: typeof PROPOSAL_NAME_SELECT };
+    reviewedBy: { select: typeof PROPOSAL_NAME_SELECT };
+  };
+}>;
+
+type ModerationProposal = ProposalWithParticipants & ProposalWithSubmitter;
+
+function validateProposalChanges(value: unknown): ProposalChangesDto {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new BadRequestException('Los cambios de la sugerencia deben ser un objeto');
+  }
+
+  const changes = plainToInstance(ProposalChangesDto, value);
+  const invalidFields = [
+    ...validateSync(changes, { whitelist: true, forbidNonWhitelisted: true }).map(
+      ({ property }) => property,
+    ),
+    ...Object.entries(value)
+      .filter(([, fieldValue]) => fieldValue === null)
+      .map(([field]) => field),
+  ];
+  if (changes.baseMonthlyPrice !== undefined && !Number.isInteger(changes.baseMonthlyPrice)) {
+    invalidFields.push('baseMonthlyPrice');
+  }
+  if (changes.deposit !== undefined && !Number.isInteger(changes.deposit)) {
+    invalidFields.push('deposit');
+  }
+  if (invalidFields.length > 0) {
+    throw new BadRequestException({
+      message: 'La sugerencia contiene cambios no permitidos o inválidos',
+      errors: [...new Set(invalidFields)],
+    });
+  }
+
+  return changes;
+}
+
 @Injectable()
 export class ProposalsService {
   constructor(
@@ -32,7 +78,11 @@ export class ProposalsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async create(pensionId: string, dto: CreateProposalDto, user: SanitizedUser): Promise<unknown> {
+  async create(
+    pensionId: string,
+    dto: CreateProposalDto,
+    user: SanitizedUser,
+  ): Promise<ProposalWithSubmitter> {
     const pension = await this.prisma.pension.findUnique({
       where: { id: pensionId, deletedAt: null },
     });
@@ -41,12 +91,13 @@ export class ProposalsService {
       throw new NotFoundException(`Pension '${pensionId}' not found`);
     }
 
+    const changes = validateProposalChanges(dto.proposedChanges);
     return this.sqlPrisma.pensionProposal.create({
       data: {
         pensionId,
         submittedById: user.id,
         type: dto.type,
-        proposedChanges: dto.proposedChanges as Prisma.InputJsonValue,
+        proposedChanges: { ...changes },
         submissionNotes: dto.submissionNotes,
       },
       include: {
@@ -59,7 +110,7 @@ export class ProposalsService {
     pensionId: string,
     user?: SanitizedUser,
     status?: ProposalStatus,
-  ): Promise<unknown[]> {
+  ): Promise<ProposalWithParticipants[]> {
     if (user && user.role !== Role.ADMIN && user.role !== Role.MODERATOR) {
       const pension = await this.prisma.pension.findUnique({
         where: { id: pensionId, deletedAt: null },
@@ -91,7 +142,9 @@ export class ProposalsService {
     page: number = 1,
     limit: number = 20,
   ): Promise<{
-    items: unknown[];
+    items: (ModerationProposal & {
+      pension: Pick<Pension, 'id' | 'title' | 'address' | 'city'> | null;
+    })[];
     pagination: {
       page: number;
       limit: number;
@@ -164,7 +217,10 @@ export class ProposalsService {
     };
   }
 
-  async findProposalWithDiff(id: string): Promise<unknown> {
+  async findProposalWithDiff(id: string): Promise<{
+    proposal: ModerationProposal & { pension: Pension | null };
+    diff: Record<string, { current: unknown; proposed: unknown }>;
+  }> {
     const proposal = await this.sqlPrisma.pensionProposal.findUnique({
       where: { id },
       include: {
@@ -204,7 +260,11 @@ export class ProposalsService {
     };
   }
 
-  async review(id: string, dto: ReviewProposalDto, reviewer: SanitizedUser): Promise<unknown> {
+  async review(
+    id: string,
+    dto: ReviewProposalDto,
+    reviewer: SanitizedUser,
+  ): Promise<PensionProposal> {
     const proposal = await this.sqlPrisma.pensionProposal.findUnique({
       where: { id },
     });
@@ -234,7 +294,8 @@ export class ProposalsService {
     }
 
     if (dto.action === 'REJECT') {
-      if (!dto.reviewNotes) {
+      const reviewNotes = dto.reviewNotes?.trim();
+      if (!reviewNotes) {
         throw new BadRequestException('Review notes are required when rejecting a proposal');
       }
 
@@ -242,23 +303,21 @@ export class ProposalsService {
         where: { id },
         data: {
           status: ProposalStatus.REJECTED,
-          reviewNotes: dto.reviewNotes,
+          reviewNotes,
           reviewedById: reviewer.id,
           reviewedAt: new Date(),
         },
       });
     }
 
-    const changesToApply =
+    const changesToApply = validateProposalChanges(
       dto.action === 'MODIFY_AND_APPROVE' && dto.modifiedChanges
         ? dto.modifiedChanges
-        : ((proposal.proposedChanges || {}) as Record<string, unknown>);
+        : proposal.proposedChanges,
+    );
 
-    const { amenitiesToAdd, amenitiesToRemove, ...directFields } = changesToApply;
-
-    const updateData: MongoPrisma.PensionUpdateInput = {
-      ...directFields,
-    };
+    const { amenitiesToAdd, amenitiesToRemove, ...pensionChanges } = changesToApply;
+    const updateData: MongoPrisma.PensionUpdateInput = pensionChanges;
 
     if (Array.isArray(amenitiesToAdd) || Array.isArray(amenitiesToRemove)) {
       const currentPension = await this.prisma.pension.findUnique({
@@ -266,19 +325,11 @@ export class ProposalsService {
         select: { amenities: true },
       });
       const currentSet = new Set(currentPension?.amenities || []);
-      if (Array.isArray(amenitiesToAdd)) {
-        for (const amenity of amenitiesToAdd) {
-          if (typeof amenity === 'string') {
-            currentSet.add(amenity);
-          }
-        }
+      for (const amenity of amenitiesToAdd ?? []) {
+        currentSet.add(amenity);
       }
-      if (Array.isArray(amenitiesToRemove)) {
-        for (const amenity of amenitiesToRemove) {
-          if (typeof amenity === 'string') {
-            currentSet.delete(amenity);
-          }
-        }
+      for (const amenity of amenitiesToRemove ?? []) {
+        currentSet.delete(amenity);
       }
       updateData.amenities = Array.from(currentSet);
     }
@@ -293,7 +344,7 @@ export class ProposalsService {
       data: {
         status:
           dto.action === 'APPROVE' ? ProposalStatus.APPROVED : ProposalStatus.MODIFIED_AND_APPROVED,
-        appliedChanges: changesToApply as Prisma.InputJsonValue,
+        appliedChanges: { ...changesToApply },
         reviewNotes: dto.reviewNotes,
         reviewedById: reviewer.id,
         reviewedAt: new Date(),

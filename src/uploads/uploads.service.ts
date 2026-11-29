@@ -5,6 +5,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Optional,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import sharp, { type Metadata } from 'sharp';
 import { env } from '../env.js';
@@ -33,7 +34,7 @@ export type UploadsStorageConfig = S3StorageConfig;
 
 const SUPPORTED_FORMATS = new Set(['jpeg', 'jpg', 'png', 'webp', 'avif', 'heif', 'gif', 'tiff']);
 
-const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
+export const MAX_FALLBACK_IMAGE_BYTES = 8 * 1024 * 1024;
 export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const PRESIGN_EXPIRES_SECONDS = 120;
 const WEBP_HEADER_BYTE_LENGTH = 12;
@@ -43,14 +44,14 @@ export const isValidWebpMagicBytes = (bytes: Uint8Array | null): boolean => {
     return false;
   }
   return (
-    bytes[0] === 0x52 && // R
-    bytes[1] === 0x49 && // I
-    bytes[2] === 0x46 && // F
-    bytes[3] === 0x46 && // F
-    bytes[8] === 0x57 && // W
-    bytes[9] === 0x45 && // E
-    bytes[10] === 0x42 && // B
-    bytes[11] === 0x50 // P
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
   );
 };
 
@@ -197,8 +198,8 @@ export class UploadsService {
       throw new BadRequestException('Image buffer cannot be empty');
     }
 
-    if (buffer.length > MAX_FILE_SIZE_BYTES) {
-      throw new BadRequestException('Image file size exceeds maximum limit of 8MB');
+    if (buffer.length > MAX_FALLBACK_IMAGE_BYTES) {
+      throw new PayloadTooLargeException('El archivo supera el tamaño máximo permitido de 8MB');
     }
 
     let metadata: Metadata;

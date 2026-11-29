@@ -64,3 +64,33 @@ export class UniversityResponseDto {
   @ApiProperty({ type: Date, example: '2026-03-01T00:00:00.000Z' })
   updatedAt!: Date;
 }
+
+export class UniversityNearbyPensionDto {
+  @ApiProperty({ type: String })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  slug!: string;
+
+  @ApiProperty({ type: String })
+  title!: string;
+
+  @ApiProperty({ type: Number })
+  baseMonthlyPrice!: number;
+
+  @ApiProperty({ type: Number })
+  ratingAverage!: number;
+
+  @ApiProperty({ type: Number })
+  ratingCount!: number;
+}
+
+export class UniversityNearbyPensionEntryDto extends UniversityNearbyPensionDto {
+  @ApiProperty({ type: () => UniversityNearbyPensionDto })
+  pension!: UniversityNearbyPensionDto;
+}
+
+export class UniversityDetailResponseDto extends UniversityResponseDto {
+  @ApiProperty({ type: () => [UniversityNearbyPensionEntryDto] })
+  nearbyPensions!: UniversityNearbyPensionEntryDto[];
+}

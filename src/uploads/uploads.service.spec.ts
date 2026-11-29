@@ -1,5 +1,9 @@
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+  PayloadTooLargeException,
+} from '@nestjs/common';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ObjectStoragePort } from '../storage/object-storage.port.js';
@@ -190,9 +194,9 @@ describe('UploadsService', () => {
       await expect(service.processImage(invalidData)).rejects.toThrow(BadRequestException);
     });
 
-    it('should throw BadRequestException if file exceeds 8MB', async () => {
+    it('should throw PayloadTooLargeException if file exceeds 8MB', async () => {
       const largeBuffer = Buffer.alloc(8 * 1024 * 1024 + 1);
-      await expect(service.processImage(largeBuffer)).rejects.toThrow(BadRequestException);
+      await expect(service.processImage(largeBuffer)).rejects.toThrow(PayloadTooLargeException);
     });
   });
 

@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Pension, Review } from '@prisma/client';
 import type { SanitizedUser } from '../auth/types/auth.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReviewsService } from '../reviews/reviews.service.js';
@@ -16,7 +17,7 @@ export class ModerationService {
     id: string,
     dto: UpdateReviewVisibilityDto,
     moderator: SanitizedUser,
-  ): Promise<unknown> {
+  ): Promise<Review> {
     const review = await this.prisma.review.findUnique({
       where: { id },
     });
@@ -43,7 +44,7 @@ export class ModerationService {
     id: string,
     dto: UpdatePensionStatusDto,
     _moderator: SanitizedUser,
-  ): Promise<unknown> {
+  ): Promise<Pension> {
     const pension = await this.prisma.pension.findUnique({
       where: { id },
     });

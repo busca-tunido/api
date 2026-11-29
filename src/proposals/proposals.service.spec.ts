@@ -269,6 +269,25 @@ describe('ProposalsService', () => {
         BadRequestException,
       );
     });
+
+    it('should reject unsupported fields from stored proposals before updating either database', async () => {
+      mockSqlPrisma.pensionProposal.findUnique.mockResolvedValue({
+        id: 'prop-1',
+        pensionId: 'pension-1',
+        status: ProposalStatus.PENDING,
+        proposedChanges: { title: 'Título corregido', landlordId: 'unexpected-owner' },
+      });
+      mockPrisma.pension.findUnique.mockResolvedValue({
+        id: 'pension-1',
+        landlordId: mockLandlord.id,
+      });
+
+      await expect(service.review('prop-1', { action: 'APPROVE' }, mockModerator)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockPrisma.pension.update).not.toHaveBeenCalled();
+      expect(mockSqlPrisma.pensionProposal.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('findModerationProposals', () => {

@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Pension } from '@prisma/client';
 import { Role } from '@prisma/sql-client';
 import type { SanitizedUser } from '../auth/types/auth.types.js';
 import { isValidObjectId } from '../common/utils/string.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateRoomDto } from './dto/create-room.dto.js';
-import { BathType } from './dto/room-response.dto.js';
+import { BathType, type RoomPensionSummaryDto } from './dto/room-response.dto.js';
 import type { UpdateRoomDto } from './dto/update-room.dto.js';
 
 type EmbeddedRoomData = {
@@ -27,7 +28,14 @@ type EmbeddedRoomData = {
   deletedAt: Date | null;
 };
 
-function formatRoomResponse(room: EmbeddedRoomData, pensionId: string) {
+type RoomResponse = EmbeddedRoomData & {
+  pensionId: string;
+  name: string;
+  priceMonthlyClp: number;
+  bathType: BathType;
+};
+
+function formatRoomResponse(room: EmbeddedRoomData, pensionId: string): RoomResponse {
   return {
     ...room,
     pensionId,
@@ -57,7 +65,7 @@ export class RoomsService {
     id: string,
     user: SanitizedUser,
     actionVerb: 'update' | 'delete',
-  ) {
+  ): Promise<{ pension: Pension; roomIndex: number }> {
     const pension = await this.prisma.pension.findFirst({
       where: {
         rooms: {
@@ -82,7 +90,7 @@ export class RoomsService {
     return { pension, roomIndex };
   }
 
-  async findByPension(pensionId: string): Promise<unknown[]> {
+  async findByPension(pensionId: string): Promise<RoomResponse[]> {
     const isObjectId = isValidObjectId(pensionId);
     const pension = await this.prisma.pension.findFirst({
       where: isObjectId ? { OR: [{ id: pensionId }, { slug: pensionId }] } : { slug: pensionId },
@@ -99,7 +107,7 @@ export class RoomsService {
       .map((room) => formatRoomResponse(room, pension.id));
   }
 
-  async findById(id: string): Promise<unknown> {
+  async findById(id: string): Promise<RoomResponse & { pension: RoomPensionSummaryDto }> {
     const pension = await this.prisma.pension.findFirst({
       where: {
         rooms: {
@@ -137,7 +145,7 @@ export class RoomsService {
     };
   }
 
-  async create(pensionId: string, dto: CreateRoomDto, user: SanitizedUser): Promise<unknown> {
+  async create(pensionId: string, dto: CreateRoomDto, user: SanitizedUser): Promise<RoomResponse> {
     const isObjectId = isValidObjectId(pensionId);
     const pension = await this.prisma.pension.findFirst({
       where: isObjectId ? { OR: [{ id: pensionId }, { slug: pensionId }] } : { slug: pensionId },
@@ -189,7 +197,7 @@ export class RoomsService {
     return formatRoomResponse(newRoom, pension.id);
   }
 
-  async update(id: string, dto: UpdateRoomDto, user: SanitizedUser): Promise<unknown> {
+  async update(id: string, dto: UpdateRoomDto, user: SanitizedUser): Promise<RoomResponse> {
     const { pension, roomIndex } = await this.findPensionAndRoomForMutation(id, user, 'update');
 
     const existing = pension.rooms[roomIndex];

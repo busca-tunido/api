@@ -26,7 +26,10 @@ import {
 import { DeleteResultResponseDto } from '../pensions/dto/pension-response.dto.js';
 import { CampusAreaResponseDto } from './dto/campus-area.dto.js';
 import { CreateUniversityDto } from './dto/create-university.dto.js';
-import { UniversityResponseDto } from './dto/university-response.dto.js';
+import {
+  UniversityDetailResponseDto,
+  UniversityResponseDto,
+} from './dto/university-response.dto.js';
 import { UpdateUniversityDto } from './dto/update-university.dto.js';
 import { UniversitiesService } from './universities.service.js';
 
@@ -75,12 +78,12 @@ export class UniversitiesController {
   @CacheControl(3600, 86400)
   @ApiOperation({ summary: 'Get university by ID' })
   @ApiParam({ name: 'id', type: String, description: 'ID de la universidad' })
-  @ApiEnvelopeResponse(UniversityResponseDto, {
+  @ApiEnvelopeResponse(UniversityDetailResponseDto, {
     status: 200,
     description: 'University details',
   })
   @ApiStandardErrors([404, 500])
-  async findOne(@Param('id') id: string): Promise<unknown> {
+  async findOne(@Param('id') id: string): Promise<UniversityDetailResponseDto> {
     return this.universitiesService.findById(id);
   }
 
@@ -93,8 +96,8 @@ export class UniversitiesController {
     status: 201,
     description: 'University created',
   })
-  @ApiStandardErrors([400, 401, 403, 500])
-  async create(@Body() dto: CreateUniversityDto): Promise<unknown> {
+  @ApiStandardErrors([400, 401, 403, 409, 500])
+  async create(@Body() dto: CreateUniversityDto): Promise<UniversityResponseDto> {
     return this.universitiesService.create(dto);
   }
 
@@ -108,8 +111,11 @@ export class UniversitiesController {
     status: 200,
     description: 'University updated',
   })
-  @ApiStandardErrors([400, 401, 403, 404, 500])
-  async update(@Param('id') id: string, @Body() dto: UpdateUniversityDto): Promise<unknown> {
+  @ApiStandardErrors([400, 401, 403, 404, 409, 500])
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateUniversityDto,
+  ): Promise<UniversityResponseDto> {
     return this.universitiesService.update(id, dto);
   }
 

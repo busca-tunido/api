@@ -18,6 +18,7 @@ import {
   ApiEnvelopeResponse,
   ApiStandardErrors,
 } from '../common/decorators/api-envelope-response.decorator.js';
+import { MultipartImageRequestDto } from './dto/multipart-image-request.dto.js';
 import { PresignUploadRequestDto, PresignUploadResponseDto } from './dto/presign-upload.dto.js';
 import { UploadImageResponseDto } from './dto/upload-image-response.dto.js';
 import { VerifyUploadRequestDto } from './dto/verify-upload.dto.js';
@@ -72,24 +73,12 @@ export class UploadsController {
   @ApiOperation({
     summary: 'Fallback multipart upload that converts images to WebP with thumbnail on server',
   })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        file: {
-          type: 'string',
-          format: 'binary',
-          description: 'Image file (JPEG, PNG, WebP, AVIF, HEIF, GIF - max 8MB)',
-        },
-      },
-      required: ['file'],
-    },
-  })
+  @ApiBody({ type: MultipartImageRequestDto })
   @ApiEnvelopeResponse(UploadImageResponseDto, {
     status: 201,
     description: 'Image processed and converted to WebP successfully',
   })
-  @ApiStandardErrors([400, 401, 429, 500])
+  @ApiStandardErrors([400, 401, 413, 429, 500])
   async uploadImage(@Req() req: FastifyRequest): Promise<ProcessedImageResult> {
     const multipartReq = req as FastifyMultipartRequest;
     const rateLimitKey =

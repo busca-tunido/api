@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GenderPreference, RoomType, VerificationStatus } from '@prisma/client';
+import { AmenityCategory } from '@prisma/sql-client';
 import { PaginationMetaDto } from '../../common/dto/pagination.dto.js';
 import { BathType } from '../../rooms/dto/room-response.dto.js';
 import { PensionRatingTierFilter } from './filter-pensions.dto.js';
@@ -43,10 +44,11 @@ export class PensionAmenityCatalogItemDto {
   name!: string;
 
   @ApiProperty({
-    enum: ['BASIC_UTILITY', 'ROOM_FEATURE', 'COMMON_AREA', 'STUDY_WORK', 'SAFETY_SECURITY'],
-    example: 'BASIC_UTILITY',
+    enum: AmenityCategory,
+    enumName: 'AmenityCategory',
+    example: AmenityCategory.BASIC_UTILITY,
   })
-  category!: 'BASIC_UTILITY' | 'ROOM_FEATURE' | 'COMMON_AREA' | 'STUDY_WORK' | 'SAFETY_SECURITY';
+  category!: AmenityCategory;
 
   @ApiPropertyOptional({ type: String, nullable: true, example: 'wifi' })
   iconKey?: string | null;
@@ -104,6 +106,12 @@ export class PensionRoomSummaryDto {
 
   @ApiPropertyOptional({ enum: BathType, enumName: 'BathType', example: BathType.PRIVATE })
   bathType?: BathType;
+
+  @ApiProperty({ type: Number, example: 2 })
+  totalBeds!: number;
+
+  @ApiProperty({ type: Number, example: 1 })
+  availableBeds!: number;
 
   @ApiProperty({ type: Boolean, example: true })
   isAvailable!: boolean;

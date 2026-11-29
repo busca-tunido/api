@@ -12,7 +12,11 @@ import {
 } from '../common/decorators/api-envelope-response.decorator.js';
 import { CreateProposalDto } from './dto/create-proposal.dto.js';
 import { FilterProposalsDto } from './dto/filter-proposals.dto.js';
-import { PaginatedProposalsResponseDto, ProposalResponseDto } from './dto/proposal-response.dto.js';
+import {
+  PaginatedProposalsResponseDto,
+  ProposalResponseDto,
+  ProposalWithDiffResponseDto,
+} from './dto/proposal-response.dto.js';
 import { ReviewProposalDto } from './dto/review-proposal.dto.js';
 import { ProposalsService } from './proposals.service.js';
 
@@ -35,7 +39,7 @@ export class ProposalsController {
     @Param('id') pensionId: string,
     @Body() dto: CreateProposalDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<ProposalsService['create']> {
     return this.proposalsService.create(pensionId, dto, user);
   }
 
@@ -55,7 +59,7 @@ export class ProposalsController {
     @Param('id') pensionId: string,
     @Query() filter: FilterProposalsDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown[]> {
+  ): ReturnType<ProposalsService['findByPension']> {
     return this.proposalsService.findByPension(pensionId, user, filter.status);
   }
 
@@ -69,7 +73,9 @@ export class ProposalsController {
     description: 'Paginated proposals for moderation',
   })
   @ApiStandardErrors([401, 403, 500])
-  async findModerationProposals(@Query() filter: FilterProposalsDto): Promise<unknown> {
+  async findModerationProposals(
+    @Query() filter: FilterProposalsDto,
+  ): ReturnType<ProposalsService['findModerationProposals']> {
     return this.proposalsService.findModerationProposals(filter.status, filter.page, filter.limit);
   }
 
@@ -79,12 +85,14 @@ export class ProposalsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Inspect proposal diff and context (Moderator or Admin only)' })
   @ApiParam({ name: 'id', type: String, description: 'ID de la propuesta' })
-  @ApiEnvelopeResponse(ProposalResponseDto, {
+  @ApiEnvelopeResponse(ProposalWithDiffResponseDto, {
     status: 200,
     description: 'Proposal and diff against active pension',
   })
   @ApiStandardErrors([401, 403, 404, 500])
-  async findProposalWithDiff(@Param('id') id: string): Promise<unknown> {
+  async findProposalWithDiff(
+    @Param('id') id: string,
+  ): ReturnType<ProposalsService['findProposalWithDiff']> {
     return this.proposalsService.findProposalWithDiff(id);
   }
 
@@ -105,7 +113,7 @@ export class ProposalsController {
     @Param('id') id: string,
     @Body() dto: ReviewProposalDto,
     @CurrentUser() user: SanitizedUser,
-  ): Promise<unknown> {
+  ): ReturnType<ProposalsService['review']> {
     return this.proposalsService.review(id, dto, user);
   }
 }

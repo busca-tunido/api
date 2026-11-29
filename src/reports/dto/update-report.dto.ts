@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ReportStatus } from '@prisma/sql-client';
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class UpdateReportDto {
   @ApiPropertyOptional({
@@ -12,8 +12,13 @@ export class UpdateReportDto {
   @IsEnum(ReportStatus)
   status?: ReportStatus;
 
-  @ApiPropertyOptional({ example: 'Se contactó al arrendador y se corrigió el precio publicado.' })
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 1000,
+    example: 'Se contactó al arrendador y se corrigió el precio publicado.',
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   resolutionNotes?: string;
 }
