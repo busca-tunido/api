@@ -28,11 +28,11 @@ export type PresignedPutResult = {
   readonly expiresInSeconds: number;
 };
 
-export interface ObjectStoragePort {
+export type ObjectStoragePort = {
   isConfigured(): boolean;
   getPublicUrl(key: string): string;
   uploadObject(input: UploadObjectInput): Promise<UploadObjectResult>;
   createPresignedPutUrl(input: PresignedPutInput): Promise<PresignedPutResult>;
   readObjectHeaderBytes(key: string, byteCount?: number): Promise<Uint8Array | null>;
   deleteObject(key: string): Promise<void>;
-}
+};
