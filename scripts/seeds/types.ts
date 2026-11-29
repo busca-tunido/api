@@ -107,6 +107,9 @@ export type DraftReview = {
   comment: string;
   images: string[];
   stayDurationCategory: StayDurationCategory;
+  stayStartDate: Date;
+  stayEndDate: Date;
+  exactStayDays: number;
   isResidentVerified: boolean;
   authorGender: 'MALE' | 'FEMALE';
   authorFirstName: string;

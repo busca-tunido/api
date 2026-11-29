@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { assignCityToUniversity, type ValidatedCity } from './seed-utils.js';
+import { assignCityToUniversity, resolveSeedScale, type ValidatedCity } from './seed-utils.js';
+
+describe('resolveSeedScale', () => {
+  it('defaults to base and supports configuration via the environment', () => {
+    expect(resolveSeedScale(['--sync-catalogs'], undefined)).toBe('base');
+    expect(resolveSeedScale([], 'variant')).toBe('variant');
+  });
+
+  it('gives an explicit CLI flag precedence over the environment', () => {
+    expect(resolveSeedScale(['--scale=base'], 'variant')).toBe('base');
+    expect(resolveSeedScale(['--scale=variant'], 'invalid')).toBe('variant');
+  });
+
+  it('rejects invalid, empty, missing, and repeated scale values', () => {
+    expect(() => resolveSeedScale([], 'large')).toThrow('Invalid seed scale');
+    expect(() => resolveSeedScale(['--scale='], 'base')).toThrow('Invalid seed scale');
+    expect(() => resolveSeedScale(['--scale'], 'base')).toThrow('Invalid seed scale');
+    expect(() => resolveSeedScale(['--scale=base', '--scale=variant'], undefined)).toThrow(
+      'Specify the seed scale only once',
+    );
+  });
+});
 
 describe('assignCityToUniversity', () => {
   const cities: ValidatedCity[] = [

@@ -1,13 +1,15 @@
 import bcrypt from 'bcryptjs';
 import { readPublicStorageUrl } from '../storage-config.js';
-import { loadStaticCatalogs, persistDatasetToMongo } from './db/mongo-loader.js';
+import { loadStaticCatalogs, persistSeedDataset } from './db/mongo-loader.js';
 import { generateBlueprintDataset } from './generators/faker-blueprint.js';
-import { createPrismaClient, createSqlPrismaClient } from './seed-utils.js';
+import { createPrismaClient, createSqlPrismaClient, resolveSeedScale } from './seed-utils.js';
 
 const run = async (): Promise<void> => {
   const startTime = Date.now();
-  const syncCatalogs = process.argv.includes('--sync-catalogs');
-  const refreshOsm = process.argv.includes('--refresh-osm');
+  const args = process.argv.slice(2);
+  const scale = resolveSeedScale(args, process.env.SEED_SCALE);
+  const syncCatalogs = args.includes('--sync-catalogs');
+  const refreshOsm = args.includes('--refresh-osm');
   const storageBaseUrl = readPublicStorageUrl();
   const moderatorPassword = process.env.MODERATOR_PASSWORD?.trim();
   const moderatorEmail = process.env.PUBLIC_MODERATOR_EMAIL?.trim().toLowerCase();
@@ -17,39 +19,39 @@ const run = async (): Promise<void> => {
   const { prisma } = createPrismaClient();
   const { sqlPrisma } = createSqlPrismaClient();
 
-  console.log('=== Iniciando Pipeline Modular de Seeds Híbrido (BuscaTuNido: SQL + NoSQL) ===');
+  console.log(`=== Iniciando seed híbrido de BuscaTuNido (perfil ${scale}) ===`);
 
   try {
-    const { validCities, universityRecords, amenityRecords } = await loadStaticCatalogs({
-      prisma,
-      sqlPrisma,
+    const catalogs = await loadStaticCatalogs({
       syncCatalogs,
       refreshOsm,
     });
 
     console.log('--- Generando Blueprint Fáctico con Catálogo de Situaciones ---');
     const dataset = await generateBlueprintDataset(
-      validCities,
-      universityRecords,
-      amenityRecords,
+      catalogs.validCities,
+      catalogs.universityRecords,
+      catalogs.amenityRecords,
       storageBaseUrl,
+      scale,
     );
+    const moderator =
+      moderatorEmail && moderatorPassword
+        ? {
+            email: moderatorEmail,
+            passwordHash: await bcrypt.hash(moderatorPassword, 10),
+            firstName: process.env.PUBLIC_MODERATOR_FIRST_NAME?.trim() || 'Moderator',
+            lastName: process.env.PUBLIC_MODERATOR_LAST_NAME?.trim() || 'Staff',
+            isEmailVerified: true,
+            role: 'MODERATOR' as const,
+          }
+        : undefined;
+    if (moderator && dataset.users.some((user) => user.email === moderator.email)) {
+      throw new Error('PUBLIC_MODERATOR_EMAIL conflicts with a generated seed user.');
+    }
 
     console.log('--- Persistiendo dataset híbrido en PostgreSQL y MongoDB Atlas ---');
-    await persistDatasetToMongo(dataset, prisma, sqlPrisma);
-
-    if (moderatorEmail && moderatorPassword) {
-      await sqlPrisma.user.create({
-        data: {
-          email: moderatorEmail,
-          passwordHash: await bcrypt.hash(moderatorPassword, 10),
-          firstName: process.env.PUBLIC_MODERATOR_FIRST_NAME?.trim() || 'Moderator',
-          lastName: process.env.PUBLIC_MODERATOR_LAST_NAME?.trim() || 'Staff',
-          isEmailVerified: true,
-          role: 'MODERATOR',
-        },
-      });
-    }
+    await persistSeedDataset(dataset, catalogs, scale, prisma, sqlPrisma, moderator);
 
     const elapsedSec = ((Date.now() - startTime) / 1000).toFixed(2);
     console.log(`=== Proceso de seeds híbrido completado exitosamente en ${elapsedSec}s ===`);

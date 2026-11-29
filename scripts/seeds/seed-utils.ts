@@ -3,6 +3,27 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 import { type AmenityCategory, PrismaClient as SqlPrismaClient } from '@prisma/sql-client';
+import type { SeedScale } from './config.js';
+
+export function resolveSeedScale(
+  args: readonly string[],
+  configuredScale: string | undefined,
+): SeedScale {
+  const flags = args.filter((arg) => arg === '--scale' || arg.startsWith('--scale='));
+  if (flags.length > 1) {
+    throw new Error('Specify the seed scale only once with --scale=base or --scale=variant.');
+  }
+
+  const explicitScale = flags[0];
+  const value =
+    explicitScale === undefined
+      ? (configuredScale?.trim() ?? 'base')
+      : explicitScale.slice('--scale='.length);
+  if (value === 'base' || value === 'variant') {
+    return value;
+  }
+  throw new Error(`Invalid seed scale "${value}". Expected base or variant.`);
+}
 
 try {
   process.loadEnvFile?.();

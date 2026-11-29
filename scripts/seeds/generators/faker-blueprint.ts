@@ -16,13 +16,13 @@ import {
   CITY_NEIGHBORHOODS,
   CURATED_COUNTS,
   DEMO_USERS,
-  IMPORTANT_CITY_TARGETS,
+  SEED_PROFILES,
+  type SeedScale,
   TIER_MAP,
   TIER_MULTIPLIER,
   type TierKey,
-  TOTAL_LANDLORDS,
-  TOTAL_STUDENTS,
 } from '../config.js';
+import { normalizeText } from '../seed-utils.js';
 import type {
   DraftNearbyUniversity,
   DraftPension,
@@ -162,6 +162,56 @@ const ROOM_INDEX_POOLS: Record<TierKey, readonly number[]> = {
   baja: Array.from({ length: CURATED_COUNTS.rooms.budget }, (_, idx) => idx + 1),
 };
 
+const PENSION_PHOTO_COUNT = 12;
+const DEMO_LANDLORD_PROPERTY_COUNT = 3;
+const MILLIS_PER_DAY = 86_400_000;
+const STAY_DAY_RANGES: ReadonlyArray<{
+  readonly category: StayDurationCategory;
+  readonly min: number;
+  readonly max: number;
+}> = [
+  { category: 'FEW_DAYS', min: 2, max: 6 },
+  { category: 'FEW_WEEKS', min: 14, max: 70 },
+  { category: 'ONE_SEMESTER', min: 120, max: 180 },
+  { category: 'ONE_YEAR', min: 300, max: 365 },
+  { category: 'MORE_THAN_A_YEAR', min: 366, max: 540 },
+];
+
+const buildPensionCityList = (validCities: ValidatedCity[], scale: SeedScale): ValidatedCity[] => {
+  const profile = SEED_PROFILES[scale];
+  const cityLookup = new Map(validCities.map((city) => [normalizeText(city.city), city]));
+  const primaryTargets = Object.entries(profile.cityTargets);
+  const missingCities = primaryTargets
+    .map(([name]) => name)
+    .filter((name) => !cityLookup.has(normalizeText(name)));
+  if (missingCities.length > 0) {
+    throw new Error(`Missing primary seed cities: ${missingCities.join(', ')}.`);
+  }
+
+  const pensionCities: ValidatedCity[] = [];
+  for (const [name, count] of primaryTargets) {
+    const city = cityLookup.get(normalizeText(name));
+    if (!city) continue;
+    for (let index = 0; index < count; index++) {
+      pensionCities.push(city);
+    }
+    cityLookup.delete(normalizeText(name));
+  }
+
+  const remainingCount = profile.pensions - pensionCities.length;
+  if (remainingCount < 0) {
+    throw new Error(`Primary city targets exceed the ${scale} seed pension count.`);
+  }
+  const secondaryCities = [...cityLookup.values()];
+  const samplePool = faker.helpers.shuffle(
+    secondaryCities.length > 0 ? secondaryCities : validCities,
+  );
+  for (let index = 0; index < remainingCount; index++) {
+    pensionCities.push(samplePool[index % samplePool.length]);
+  }
+  return pensionCities;
+};
+
 export type PensionMediaSource = {
   images: readonly { url: string }[];
   rooms: readonly { images: readonly string[] }[];
@@ -196,15 +246,31 @@ export const generateBlueprintDataset = async (
   universityRecords: UniversityRecord[],
   amenityRecords: AmenityRecord[],
   storageBaseUrl: string,
+  scale: SeedScale = 'base',
 ): Promise<BlueprintDataset> => {
+  const profile = SEED_PROFILES[scale];
+  const pensionCityList = buildPensionCityList(validCities, scale);
+  const studentUniversities = universityRecords.filter(
+    (university) => university.emailDomains.length > 0,
+  );
+  if (studentUniversities.length === 0) {
+    throw new Error(
+      'At least one university with a registered email domain is required to seed students.',
+    );
+  }
   const getHouseImageUrl = (tier: TierKey, index: number): string =>
     `${storageBaseUrl}/v1/shared/curated/houses/${TIER_MAP[tier]}/${index}.webp`;
   const getRoomImageUrl = (tier: TierKey, index: number): string =>
     `${storageBaseUrl}/v1/shared/curated/rooms/${TIER_MAP[tier]}/${index}.webp`;
-  const getLandlordAvatarUrl = (isMale: boolean, index: number): string =>
-    `${storageBaseUrl}/v1/shared/curated/profiles/landlords/${isMale ? 'men' : 'women'}/${(index % 150) + 1}.webp`;
-  const getStudentAvatarUrl = (isMale: boolean, index: number): string =>
-    `${storageBaseUrl}/v1/shared/curated/profiles/students/${isMale ? 'men' : 'women'}/${(index % 150) + 1}.webp`;
+  const getAvatarUrl = (
+    group: keyof typeof CURATED_COUNTS.profiles,
+    isMale: boolean,
+    index: number,
+  ): string => {
+    const gender = isMale ? 'men' : 'women';
+    const photoIndex = (Math.floor(index / 2) % CURATED_COUNTS.profiles[group][gender]) + 1;
+    return `${storageBaseUrl}/v1/shared/curated/profiles/${group}/${gender}/${photoIndex}.webp`;
+  };
 
   const defaultPasswordHash = await bcrypt.hash(DEMO_USERS.student.password, 10);
   const users: DraftUser[] = [];
@@ -216,7 +282,7 @@ export const generateBlueprintDataset = async (
     firstName: DEMO_USERS.landlord.firstName,
     lastName: DEMO_USERS.landlord.lastName,
     phone: DEMO_USERS.landlord.phone,
-    avatarUrl: getLandlordAvatarUrl(true, 0),
+    avatarUrl: getAvatarUrl('landlords', true, 0),
     role: 'LANDLORD' as Role,
     gender: 'MALE',
     universityId: null,
@@ -224,9 +290,9 @@ export const generateBlueprintDataset = async (
   };
   users.push(demoLandlord);
 
-  const landlordUsers: DraftUser[] = [demoLandlord];
+  const landlordUsers: DraftUser[] = [];
 
-  for (let i = 0; i < TOTAL_LANDLORDS; i++) {
+  for (let i = 0; i < profile.landlords - 1; i++) {
     const isMale = i % 2 === 0;
     const gender: 'MALE' | 'FEMALE' = isMale ? 'MALE' : 'FEMALE';
     const firstName = isMale ? faker.person.firstName('male') : faker.person.firstName('female');
@@ -241,7 +307,7 @@ export const generateBlueprintDataset = async (
       firstName,
       lastName,
       phone,
-      avatarUrl: getLandlordAvatarUrl(isMale, i),
+      avatarUrl: getAvatarUrl('landlords', isMale, i),
       role: 'LANDLORD' as Role,
       gender,
       universityId: null,
@@ -252,11 +318,8 @@ export const generateBlueprintDataset = async (
   }
 
   const uchileUni =
-    universityRecords.find(
-      (u) =>
-        u.name.toLowerCase().includes('universidad de chile') ||
-        u.emailDomains.includes('uchile.cl'),
-    ) || universityRecords[0];
+    studentUniversities.find((university) => university.emailDomains.includes('uchile.cl')) ??
+    studentUniversities[0];
 
   const demoStudent: DraftUser = {
     id: createDeterministicObjectId('student-demo'),
@@ -265,7 +328,7 @@ export const generateBlueprintDataset = async (
     firstName: DEMO_USERS.student.firstName,
     lastName: DEMO_USERS.student.lastName,
     phone: DEMO_USERS.student.phone,
-    avatarUrl: getStudentAvatarUrl(false, 0),
+    avatarUrl: getAvatarUrl('students', false, 0),
     role: 'STUDENT' as Role,
     gender: 'FEMALE',
     universityId: uchileUni.id,
@@ -274,13 +337,13 @@ export const generateBlueprintDataset = async (
   users.push(demoStudent);
   const studentUsers: DraftUser[] = [demoStudent];
 
-  for (let i = 0; i < TOTAL_STUDENTS; i++) {
+  for (let i = 0; i < profile.students - 1; i++) {
     const isMale = i % 2 === 0;
     const gender: 'MALE' | 'FEMALE' = isMale ? 'MALE' : 'FEMALE';
     const firstName = isMale ? faker.person.firstName('male') : faker.person.firstName('female');
     const lastName = faker.person.lastName();
-    const uni = universityRecords[i % universityRecords.length];
-    const domain = uni.emailDomains[0] || 'alumnos.cl';
+    const uni = studentUniversities[i % studentUniversities.length];
+    const domain = uni.emailDomains[0];
     const email = `estudiante.${i}.${faker.string.alphanumeric(4).toLowerCase()}@${domain}`;
 
     const user: DraftUser = {
@@ -290,7 +353,7 @@ export const generateBlueprintDataset = async (
       firstName,
       lastName,
       phone: `+569${faker.string.numeric(8)}`,
-      avatarUrl: getStudentAvatarUrl(isMale, i),
+      avatarUrl: getAvatarUrl('students', isMale, i),
       role: 'STUDENT' as Role,
       gender,
       universityId: uni.id,
@@ -300,35 +363,25 @@ export const generateBlueprintDataset = async (
     studentUsers.push(user);
   }
 
-  const cityLookup = new Map<string, ValidatedCity>();
-  for (const c of validCities) {
-    cityLookup.set(c.city.toLowerCase(), c);
-  }
-
-  const pensionCityList: ValidatedCity[] = [];
-  const importantCityKeys = new Set(
-    Object.keys(IMPORTANT_CITY_TARGETS).map((k) => k.toLowerCase()),
-  );
-  for (const [cityName, targetCount] of Object.entries(IMPORTANT_CITY_TARGETS)) {
-    const cityObj = cityLookup.get(cityName.toLowerCase());
-    if (cityObj) {
-      for (let i = 0; i < targetCount; i++) {
-        pensionCityList.push(cityObj);
-      }
-    }
-  }
-
-  const otherCities = validCities.filter((c) => !importantCityKeys.has(c.city.toLowerCase()));
-  const fallbackPool = otherCities.length > 0 ? otherCities : validCities;
-  for (let i = 0; i < 16; i++) {
-    if (fallbackPool.length > 0) {
-      pensionCityList.push(fallbackPool[i % fallbackPool.length]);
-    }
+  const landlordsByPension = [
+    ...Array.from({ length: DEMO_LANDLORD_PROPERTY_COUNT }, (): DraftUser => demoLandlord),
+    ...landlordUsers,
+    ...faker.helpers
+      .shuffle(landlordUsers)
+      .flatMap((landlord, index): DraftUser[] =>
+        index % 2 === 0 ? [landlord, landlord] : [landlord],
+      ),
+  ];
+  if (
+    profile.landlords + DEMO_LANDLORD_PROPERTY_COUNT - 1 > profile.pensions ||
+    landlordsByPension.length < profile.pensions
+  ) {
+    throw new Error(`The ${scale} seed profile cannot assign a pension to every landlord.`);
   }
 
   const universitiesByCity = new Map<string, UniversityRecord[]>();
   for (const uni of universityRecords) {
-    const key = uni.city.toLowerCase();
+    const key = normalizeText(uni.city);
     const list = universitiesByCity.get(key) ?? [];
     list.push(uni);
     universitiesByCity.set(key, list);
@@ -348,7 +401,7 @@ export const generateBlueprintDataset = async (
     const tier: TierKey = i % 3 === 0 ? 'alta' : i % 3 === 1 ? 'media' : 'baja';
     const cityObj = pensionCityList[i];
     const city = cityObj.city;
-    const landlord = landlordUsers[i % landlordUsers.length];
+    const landlord = landlordsByPension[i];
 
     const basePrice = calculateBasePrice(city, tier);
     const street = faker.location.street();
@@ -356,7 +409,7 @@ export const generateBlueprintDataset = async (
     const neighborhood = neighborhoodList ? faker.helpers.arrayElement(neighborhoodList) : city;
     const slug = `pension-${i + 1}-${faker.string.alphanumeric(6).toLowerCase()}`;
 
-    const localUniversities = universitiesByCity.get(city.toLowerCase()) ?? [];
+    const localUniversities = universitiesByCity.get(normalizeText(city)) ?? [];
     const { latitude, longitude } = generateSafePensionCoordinates(cityObj, localUniversities);
 
     const amenityBounds =
@@ -367,7 +420,7 @@ export const generateBlueprintDataset = async (
           : { min: 7, max: 12 };
     const selectedAmenities = faker.helpers.arrayElements(amenityPools[tier], amenityBounds);
 
-    const numHouseImgs = faker.number.int({ min: 3, max: 5 });
+    const numHouseImgs = faker.number.int({ min: 3, max: 6 });
     const pickedHouseIndices = faker.helpers.arrayElements(HOUSE_INDEX_POOLS[tier], numHouseImgs);
 
     const images: DraftPensionImage[] = pickedHouseIndices.map((imgIdx, idx) => {
@@ -383,6 +436,13 @@ export const generateBlueprintDataset = async (
     });
 
     const numRooms = faker.number.int({ min: 2, max: 4 });
+    const roomPhotoIndices = faker.helpers.arrayElements(
+      ROOM_INDEX_POOLS[tier],
+      PENSION_PHOTO_COUNT - images.length,
+    );
+    const photosPerRoom = Math.floor(roomPhotoIndices.length / numRooms);
+    const roomsWithExtraPhoto = roomPhotoIndices.length % numRooms;
+    let nextRoomPhotoIndex = 0;
     const rooms: DraftRoom[] = [];
 
     for (let r = 1; r <= numRooms; r++) {
@@ -395,10 +455,12 @@ export const generateBlueprintDataset = async (
       const hasPrivateBath = roomType === 'STUDIO' ? true : Math.random() < 0.4;
       const roomPrice = calculateRoomPrice(basePrice, roomType, hasPrivateBath);
 
-      const pickedRoomIndices = faker.helpers.arrayElements(ROOM_INDEX_POOLS[tier], {
-        min: 1,
-        max: 2,
-      });
+      const roomPhotoCount = photosPerRoom + Number(r <= roomsWithExtraPhoto);
+      const pickedRoomIndices = roomPhotoIndices.slice(
+        nextRoomPhotoIndex,
+        nextRoomPhotoIndex + roomPhotoCount,
+      );
+      nextRoomPhotoIndex += roomPhotoCount;
       const roomPhotoUrls = pickedRoomIndices.map((idx) => getRoomImageUrl(tier, idx));
 
       rooms.push({
@@ -516,13 +578,14 @@ export const generateBlueprintDataset = async (
   const pensionIds = pensions.map((p) => p.id);
   for (const student of studentUsers) {
     const isDemo = student.email === DEMO_USERS.student.email;
-    const favCount = isDemo ? 3 : (student.id.charCodeAt(0) % 3) + 1;
-    student.favoritePensionIds = pensionIds.slice(0, Math.min(favCount, pensionIds.length));
+    const favCount = isDemo ? 3 : faker.number.int({ min: 1, max: 3 });
+    student.favoritePensionIds = faker.helpers.arrayElements(pensionIds, favCount);
   }
 
   const reviews: DraftReview[] = [];
   const priorWeight = 3;
   const priorMean = 3.5;
+  const todayUtc = Math.floor(Date.now() / MILLIS_PER_DAY) * MILLIS_PER_DAY;
 
   for (const pension of pensions) {
     const reviewCount =
@@ -542,8 +605,11 @@ export const generateBlueprintDataset = async (
       const overallRating = Math.max(1, Math.min(5, baseTarget + delta));
       ratingSum += overallRating;
 
+      const stay = STAY_DAY_RANGES[reviews.length % STAY_DAY_RANGES.length];
+      const exactStayDays = faker.number.int({ min: stay.min, max: stay.max });
+      const stayEndMillis = todayUtc - faker.number.int({ min: 7, max: 365 }) * MILLIS_PER_DAY;
       const review: DraftReview = {
-        id: createDeterministicObjectId(`review-${pension.id}-${revIdx}`),
+        id: createDeterministicObjectId(`review-${pension.id}-${reviewer.id}`),
         pensionId: pension.id,
         userId: reviewer.id,
         overallRating,
@@ -553,7 +619,10 @@ export const generateBlueprintDataset = async (
         wifiRating: overallRating,
         comment: generateReviewComment(overallRating, reviews.length),
         images: selectReviewImagesForPension(pension, reviews.length),
-        stayDurationCategory: 'ONE_SEMESTER' as StayDurationCategory,
+        stayDurationCategory: stay.category,
+        stayStartDate: new Date(stayEndMillis - exactStayDays * MILLIS_PER_DAY),
+        stayEndDate: new Date(stayEndMillis),
+        exactStayDays,
         isResidentVerified: Math.random() < 0.7,
         authorGender: reviewer.gender,
         authorFirstName: reviewer.firstName,
