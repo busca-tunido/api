@@ -72,7 +72,10 @@ function proposalChanges(
 ): ProposalChangesDto {
   const description = matchesCurrent
     ? pension.description
-    : `La administración actualizó el uso de espacios comunes. ${pension.description}`.slice(0, 1500);
+    : `La administración actualizó el uso de espacios comunes. ${pension.description}`.slice(
+        0,
+        1500,
+      );
   const address = matchesCurrent
     ? pension.address
     : `Acceso lateral, ${pension.address}`.slice(0, 120);
@@ -80,18 +83,28 @@ function proposalChanges(
   switch (type) {
     case ProposalType.AMENITIES_UPDATE: {
       const existing = pension.amenities[0];
-      const missing = AMENITY_DEFINITIONS.find(({ slug }) => !pension.amenities.includes(slug))?.slug;
+      const missing = AMENITY_DEFINITIONS.find(
+        ({ slug }) => !pension.amenities.includes(slug),
+      )?.slug;
       if (matchesCurrent) {
-        return existing ? { amenitiesToAdd: [existing] } : { amenitiesToRemove: missing ? [missing] : [] };
+        return existing
+          ? { amenitiesToAdd: [existing] }
+          : { amenitiesToRemove: missing ? [missing] : [] };
       }
-      return missing ? { amenitiesToAdd: [missing] } : { amenitiesToRemove: existing ? [existing] : [] };
+      return missing
+        ? { amenitiesToAdd: [missing] }
+        : { amenitiesToRemove: existing ? [existing] : [] };
     }
     case ProposalType.BASIC_INFO:
       return { description };
     case ProposalType.LOCATION_UPDATE:
       return { address };
     case ProposalType.FULL_UPDATE:
-      return { description, address, petsAllowed: matchesCurrent ? pension.petsAllowed : !pension.petsAllowed };
+      return {
+        description,
+        address,
+        petsAllowed: matchesCurrent ? pension.petsAllowed : !pension.petsAllowed,
+      };
   }
 }
 
@@ -115,9 +128,11 @@ export function generateModerationFixtures(
     const pension = pensions[Math.floor((index * pensions.length) / reportCount)];
     const student = students[index % students.length];
     const reason = reportReasons[index % reportReasons.length];
-    const status = reportStatuses[(index + Math.floor(index / reportReasons.length)) % reportStatuses.length];
+    const status =
+      reportStatuses[(index + Math.floor(index / reportReasons.length)) % reportStatuses.length];
     const createdAt = new Date(today - (10 + (index % 60)) * DAY_MS);
-    const updatedAt = status === ReportStatus.PENDING ? createdAt : new Date(createdAt.getTime() + DAY_MS);
+    const updatedAt =
+      status === ReportStatus.PENDING ? createdAt : new Date(createdAt.getTime() + DAY_MS);
     const resolutionNotes =
       status === ReportStatus.RESOLVED
         ? RESOLVED_REPORT_NOTES[reason]
@@ -145,13 +160,17 @@ export function generateModerationFixtures(
       const generalIndex = index - demoSlots;
       const pension = isDemoSlot
         ? demoPensions[index % demoPensions.length]
-        : generalPensions[Math.floor((generalIndex * generalPensions.length) / (proposalCount - demoSlots))];
+        : generalPensions[
+            Math.floor((generalIndex * generalPensions.length) / (proposalCount - demoSlots))
+          ];
       const student = students[(index + 1) % students.length];
       const type = proposalTypes[index % proposalTypes.length];
       const status =
         index < demoPensions.length
           ? ProposalStatus.PENDING
-          : proposalStatuses[(index + Math.floor(index / proposalTypes.length)) % proposalStatuses.length];
+          : proposalStatuses[
+              (index + Math.floor(index / proposalTypes.length)) % proposalStatuses.length
+            ];
       const createdAt = new Date(today - (7 + (index % 90)) * DAY_MS);
       const proposedChanges = proposalChanges(pension, type, status === ProposalStatus.APPROVED);
       const base = {

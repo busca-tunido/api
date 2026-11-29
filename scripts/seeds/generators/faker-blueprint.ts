@@ -203,7 +203,9 @@ const buildPensionCityList = (validCities: ValidatedCity[], scale: SeedScale): V
     throw new Error(`Primary city targets exceed the ${scale} seed pension count.`);
   }
   const secondaryCities = [...cityLookup.values()];
-  const samplePool = faker.helpers.shuffle(secondaryCities.length > 0 ? secondaryCities : validCities);
+  const samplePool = faker.helpers.shuffle(
+    secondaryCities.length > 0 ? secondaryCities : validCities,
+  );
   for (let index = 0; index < remainingCount; index++) {
     pensionCities.push(samplePool[index % samplePool.length]);
   }
@@ -248,9 +250,13 @@ export const generateBlueprintDataset = async (
 ): Promise<BlueprintDataset> => {
   const profile = SEED_PROFILES[scale];
   const pensionCityList = buildPensionCityList(validCities, scale);
-  const studentUniversities = universityRecords.filter((university) => university.emailDomains.length > 0);
+  const studentUniversities = universityRecords.filter(
+    (university) => university.emailDomains.length > 0,
+  );
   if (studentUniversities.length === 0) {
-    throw new Error('At least one university with a registered email domain is required to seed students.');
+    throw new Error(
+      'At least one university with a registered email domain is required to seed students.',
+    );
   }
   const getHouseImageUrl = (tier: TierKey, index: number): string =>
     `${storageBaseUrl}/v1/shared/curated/houses/${TIER_MAP[tier]}/${index}.webp`;
@@ -360,9 +366,11 @@ export const generateBlueprintDataset = async (
   const landlordsByPension = [
     ...Array.from({ length: DEMO_LANDLORD_PROPERTY_COUNT }, (): DraftUser => demoLandlord),
     ...landlordUsers,
-    ...faker.helpers.shuffle(landlordUsers).flatMap((landlord, index): DraftUser[] =>
-      index % 2 === 0 ? [landlord, landlord] : [landlord],
-    ),
+    ...faker.helpers
+      .shuffle(landlordUsers)
+      .flatMap((landlord, index): DraftUser[] =>
+        index % 2 === 0 ? [landlord, landlord] : [landlord],
+      ),
   ];
   if (
     profile.landlords + DEMO_LANDLORD_PROPERTY_COUNT - 1 > profile.pensions ||

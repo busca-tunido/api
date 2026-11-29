@@ -35,19 +35,54 @@ export const CURATED_COUNTS = {
   },
 } as const;
 
-export const TOTAL_LANDLORDS = 170;
-export const TOTAL_STUDENTS = 220;
+export type SeedScale = 'base' | 'variant';
 
-export const IMPORTANT_CITY_TARGETS: Record<string, number> = {
-  Santiago: 35,
-  Valparaíso: 25,
-  Concepción: 25,
-  'Viña del Mar': 20,
-  Valdivia: 20,
-  Temuco: 16,
-  Antofagasta: 16,
-  'La Serena': 15,
-  Talca: 12,
+type SeedProfile = {
+  pensions: number;
+  landlords: number;
+  students: number;
+  reports: number;
+  proposals: number;
+  cityTargets: Readonly<Record<string, number>>;
+};
+
+export const SEED_PROFILES: Readonly<Record<SeedScale, SeedProfile>> = {
+  base: {
+    pensions: 400,
+    landlords: 290,
+    students: 400,
+    reports: 48,
+    proposals: 32,
+    cityTargets: {
+      Santiago: 70,
+      Valparaíso: 62,
+      'Viña del Mar': 52,
+      Concepción: 66,
+      Valdivia: 27,
+      Temuco: 26,
+      Antofagasta: 24,
+      'La Serena': 23,
+      Talca: 20,
+    },
+  },
+  variant: {
+    pensions: 1200,
+    landlords: 800,
+    students: 1050,
+    reports: 144,
+    proposals: 96,
+    cityTargets: {
+      Santiago: 200,
+      Valparaíso: 178,
+      'Viña del Mar': 148,
+      Concepción: 224,
+      Valdivia: 81,
+      Temuco: 78,
+      Antofagasta: 72,
+      'La Serena': 69,
+      Talca: 60,
+    },
+  },
 };
 
 export const CITY_BASE_MEDIAN: Record<string, number> = {

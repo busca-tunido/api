@@ -123,7 +123,13 @@ describe('generateBlueprintDataset', () => {
     'generates %s with exact counts, valid cross-database references and varied fixtures',
     async (scale, pensionCount, landlordCount, studentCount) => {
       const cities = await fetchAndValidateChileCities();
-      const dataset = await generateBlueprintDataset(cities, universities, amenities, storageBaseUrl, scale);
+      const dataset = await generateBlueprintDataset(
+        cities,
+        universities,
+        amenities,
+        storageBaseUrl,
+        scale,
+      );
       const landlords = dataset.users.filter((user) => user.role === 'LANDLORD');
       const students = dataset.users.filter((user) => user.role === 'STUDENT');
       expect(landlords).toHaveLength(landlordCount);
@@ -141,16 +147,18 @@ describe('generateBlueprintDataset', () => {
       expect(new Set(dataset.pensions.map((pension) => pension.slug)).size).toBe(pensionCount);
       const favoriteLists = new Set<string>();
       for (const student of students) {
-        expect(universities.find((university) => university.id === student.universityId)?.emailDomains)
-          .toContain(student.email.split('@')[1]);
+        expect(
+          universities.find((university) => university.id === student.universityId)?.emailDomains,
+        ).toContain(student.email.split('@')[1]);
         expect(new Set(student.favoritePensionIds).size).toBe(student.favoritePensionIds.length);
         expect(student.favoritePensionIds.every((id) => pensionIds.has(id))).toBe(true);
         favoriteLists.add([...student.favoritePensionIds].sort().join(','));
       }
       expect(favoriteLists.size).toBeGreaterThan(studentCount * 0.75);
       expect(new Set(students.map((student) => student.universityId)).size).toBe(2);
-      expect(students.find((student) => student.email === DEMO_USERS.student.email)?.favoritePensionIds)
-        .toHaveLength(3);
+      expect(
+        students.find((student) => student.email === DEMO_USERS.student.email)?.favoritePensionIds,
+      ).toHaveLength(3);
 
       const reviewsByPension = new Map<string, DraftReview[]>();
       const reviewPairs = new Set<string>();
@@ -163,7 +171,9 @@ describe('generateBlueprintDataset', () => {
         reviewIds.add(review.id);
         expect(review.id).toMatch(/^[a-f0-9]{24}$/);
         expect(pensionIds.has(review.pensionId) && studentIds.has(review.userId)).toBe(true);
-        expect((+review.stayEndDate - +review.stayStartDate) / 86_400_000).toBe(review.exactStayDays);
+        expect((+review.stayEndDate - +review.stayStartDate) / 86_400_000).toBe(
+          review.exactStayDays,
+        );
         expect(+review.stayEndDate).toBeLessThanOrEqual(Date.now());
         expect(review.images.length).toBeLessThanOrEqual(MAX_REVIEW_IMAGES);
       }
@@ -172,8 +182,12 @@ describe('generateBlueprintDataset', () => {
       expect(new Set(dataset.reviews.map((review) => review.stayDurationCategory))).toEqual(
         new Set(['FEW_DAYS', 'FEW_WEEKS', 'ONE_SEMESTER', 'ONE_YEAR', 'MORE_THAN_A_YEAR']),
       );
-      expect(new Set(dataset.reviews.map((review) => review.exactStayDays)).size).toBeGreaterThan(5);
-      expect(new Set(dataset.reviews.map((review) => review.images.length))).toEqual(new Set([0, 1, 2, 3]));
+      expect(new Set(dataset.reviews.map((review) => review.exactStayDays)).size).toBeGreaterThan(
+        5,
+      );
+      expect(new Set(dataset.reviews.map((review) => review.images.length))).toEqual(
+        new Set([0, 1, 2, 3]),
+      );
 
       const holdings = new Map<string, number>();
       const citiesByPension = new Map<string, number>();
@@ -190,9 +204,14 @@ describe('generateBlueprintDataset', () => {
         expect(pension.rooms.every((room) => room.images.length <= 5)).toBe(true);
         expect(photos).toHaveLength(12);
         expect(new Set(photos).size).toBe(12);
-        expect(photos.every((url) => url.startsWith(`${storageBaseUrl}/v1/shared/curated/`))).toBe(true);
+        expect(photos.every((url) => url.startsWith(`${storageBaseUrl}/v1/shared/curated/`))).toBe(
+          true,
+        );
         for (const url of photos) {
-          const asset = /^\/(?:v1\/shared\/curated)\/(houses|rooms)\/(high|mid|budget)\/(\d+)\.webp$/.exec(new URL(url).pathname);
+          const asset =
+            /^\/(?:v1\/shared\/curated)\/(houses|rooms)\/(high|mid|budget)\/(\d+)\.webp$/.exec(
+              new URL(url).pathname,
+            );
           expect(asset).not.toBeNull();
           if (!asset) continue;
           const kind = asset[1] === 'houses' ? 'houses' : 'rooms';
@@ -204,10 +223,12 @@ describe('generateBlueprintDataset', () => {
         const reviews = reviewsByPension.get(pension.id) ?? [];
         const count = reviews.length;
         const average = count
-          ? Number((reviews.reduce((sum, review) => sum + review.overallRating, 0) / count).toFixed(2))
+          ? Number(
+              (reviews.reduce((sum, review) => sum + review.overallRating, 0) / count).toFixed(2),
+            )
           : 0;
         const score = count
-          ? Math.round((count * average + 3 * 3.5) / (count + 3) * 200) / 10
+          ? Math.round(((count * average + 3 * 3.5) / (count + 3)) * 200) / 10
           : 0;
         expect(pension.ratingCount).toBe(count);
         expect(pension.ratingAverage).toBe(average);
@@ -215,8 +236,12 @@ describe('generateBlueprintDataset', () => {
       }
 
       expect(holdings.size).toBe(landlordCount);
-      expect([...holdings.keys()].every((id) => landlords.some((landlord) => landlord.id === id))).toBe(true);
-      const demoLandlord = landlords.find((landlord) => landlord.email === DEMO_USERS.landlord.email);
+      expect(
+        [...holdings.keys()].every((id) => landlords.some((landlord) => landlord.id === id)),
+      ).toBe(true);
+      const demoLandlord = landlords.find(
+        (landlord) => landlord.email === DEMO_USERS.landlord.email,
+      );
       expect(demoLandlord && holdings.get(demoLandlord.id)).toBe(3);
       expect(new Set(holdings.values())).toEqual(new Set([1, 2, 3]));
       const primaryTargets = Object.entries(SEED_PROFILES[scale].cityTargets);
@@ -228,8 +253,8 @@ describe('generateBlueprintDataset', () => {
   );
 
   it('fails explicitly when the required cities are unavailable', async () => {
-    await expect(generateBlueprintDataset([], universities, amenities, storageBaseUrl)).rejects.toThrow(
-      /Missing primary seed cities/,
-    );
+    await expect(
+      generateBlueprintDataset([], universities, amenities, storageBaseUrl),
+    ).rejects.toThrow(/Missing primary seed cities/);
   });
 });

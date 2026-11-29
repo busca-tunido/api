@@ -34,8 +34,12 @@ describe.each(['base', 'variant'] as const)('%s moderation fixtures', (scale) =>
   it('scales reports and covers every Prisma reason and status with valid references', () => {
     const { reports } = generateModerationFixtures(dataset, scale);
     expect(reports).toHaveLength(SEED_PROFILES[scale].reports);
-    expect(new Set(reports.map(({ reason }) => reason))).toEqual(new Set(Object.values(ReportReason)));
-    expect(new Set(reports.map(({ status }) => status))).toEqual(new Set(Object.values(ReportStatus)));
+    expect(new Set(reports.map(({ reason }) => reason))).toEqual(
+      new Set(Object.values(ReportReason)),
+    );
+    expect(new Set(reports.map(({ status }) => status))).toEqual(
+      new Set(Object.values(ReportStatus)),
+    );
     expect(new Set(reports.map(({ id }) => id)).size).toBe(reports.length);
     expect(new Set(reports.map(({ description }) => description)).size).toBeGreaterThan(1);
     const studentIds = students.map(({ id }) => id);
@@ -44,7 +48,8 @@ describe.each(['base', 'variant'] as const)('%s moderation fixtures', (scale) =>
       expect(report.id).toMatch(/^[0-9a-f]{24}$/);
       expect(pensions.some(({ id }) => id === report.pensionId)).toBe(true);
       expect(studentIds).toContain(report.userId);
-      const closed = report.status === ReportStatus.RESOLVED || report.status === ReportStatus.DISMISSED;
+      const closed =
+        report.status === ReportStatus.RESOLVED || report.status === ReportStatus.DISMISSED;
       if (closed) expect(report.resolutionNotes?.trim()).toBeTruthy();
       else expect(report.resolutionNotes).toBeNull();
     }
@@ -53,8 +58,12 @@ describe.each(['base', 'variant'] as const)('%s moderation fixtures', (scale) =>
   it('provides diverse proposals, including pending demo cases and consistent review metadata', () => {
     const { proposals } = generateModerationFixtures(dataset, scale);
     expect(proposals).toHaveLength(SEED_PROFILES[scale].proposals);
-    expect(new Set(proposals.map(({ type }) => type))).toEqual(new Set(Object.values(ProposalType)));
-    expect(new Set(proposals.map(({ status }) => status))).toEqual(new Set(Object.values(ProposalStatus)));
+    expect(new Set(proposals.map(({ type }) => type))).toEqual(
+      new Set(Object.values(ProposalType)),
+    );
+    expect(new Set(proposals.map(({ status }) => status))).toEqual(
+      new Set(Object.values(ProposalStatus)),
+    );
     expect(new Set(proposals.map(({ id }) => id)).size).toBe(proposals.length);
     const studentIds = students.map(({ id }) => id);
     const byId = new Map(pensions.map((pension) => [pension.id, pension]));
@@ -92,7 +101,9 @@ describe.each(['base', 'variant'] as const)('%s moderation fixtures', (scale) =>
       } else if (proposal.status === ProposalStatus.MODIFIED_AND_APPROVED) {
         expect(proposal.appliedChanges).toBeDefined();
         expect(proposal.appliedChanges).not.toEqual(proposal.proposedChanges);
-        expect(validateSync(plainToInstance(ProposalChangesDto, proposal.appliedChanges))).toEqual([]);
+        expect(validateSync(plainToInstance(ProposalChangesDto, proposal.appliedChanges))).toEqual(
+          [],
+        );
       } else {
         expect(proposal.appliedChanges).toBeUndefined();
       }
