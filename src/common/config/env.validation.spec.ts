@@ -4,8 +4,7 @@ import { validateEnv } from './env.validation.js';
 describe('validateEnv', () => {
   const baseValidConfig = {
     PORT: '4000',
-    DATABASE_URL:
-      'mongodb+srv://user:pass@busca-tunido.yevktbz.mongodb.net/buscatunido?retryWrites=true&w=majority',
+    DATABASE_URL: 'mongodb://127.0.0.1:27017/buscatunido_unit',
     NODE_ENV: 'development',
     JWT_SECRET: 'super-secret',
     JWT_EXPIRES_IN: '7d',
@@ -15,9 +14,7 @@ describe('validateEnv', () => {
   it('should validate valid environment configuration in development', () => {
     const validated = validateEnv(baseValidConfig);
     expect(validated.PORT).toBe(4000);
-    expect(validated.DATABASE_URL).toBe(
-      'mongodb+srv://user:pass@busca-tunido.yevktbz.mongodb.net/buscatunido?retryWrites=true&w=majority',
-    );
+    expect(validated.DATABASE_URL).toBe(baseValidConfig.DATABASE_URL);
     expect(validated.NODE_ENV).toBe('development');
     expect(validated.JWT_SECRET).toBe('super-secret');
     expect(validated.JWT_EXPIRES_IN).toBe('7d');

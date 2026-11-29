@@ -52,9 +52,7 @@ COPY prisma.config.ts ./
 # Generate Prisma Client + extract `.prisma` directory out of pnpm virtual store
 RUN DATABASE_URL="mongodb://localhost:27017/buscatunido" \
     SQL_DATABASE_URL="postgresql://localhost:5432/buscatunido" \
-    pnpm exec prisma generate --schema=prisma/schema.prisma \
-    && SQL_DATABASE_URL="postgresql://localhost:5432/buscatunido" \
-    pnpm exec prisma generate --schema=prisma/schema.sql.prisma \
+    pnpm prisma:generate \
     && PRISMA_GEN_DIR="$(find /app/node_modules -type d -name '.prisma' | head -n 1)" \
     && test -n "$PRISMA_GEN_DIR" \
     && cp -R "$PRISMA_GEN_DIR" /app/generated-prisma \

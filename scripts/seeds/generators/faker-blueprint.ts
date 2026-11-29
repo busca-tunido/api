@@ -17,7 +17,6 @@ import {
   CURATED_COUNTS,
   DEMO_USERS,
   IMPORTANT_CITY_TARGETS,
-  STORAGE_BASE_URL,
   TIER_MAP,
   TIER_MULTIPLIER,
   type TierKey,
@@ -117,18 +116,6 @@ const generateReviewComment = (rating: number, index: number): string => {
   return pool[index % pool.length].comment;
 };
 
-const getHouseImageUrl = (tier: TierKey, index: number): string =>
-  `${STORAGE_BASE_URL}/v1/shared/curated/houses/${TIER_MAP[tier]}/${index}.webp`;
-
-const getRoomImageUrl = (tier: TierKey, index: number): string =>
-  `${STORAGE_BASE_URL}/v1/shared/curated/rooms/${TIER_MAP[tier]}/${index}.webp`;
-
-const getLandlordAvatarUrl = (isMale: boolean, index: number): string =>
-  `${STORAGE_BASE_URL}/v1/shared/curated/profiles/landlords/${isMale ? 'men' : 'women'}/${(index % 150) + 1}.webp`;
-
-const getStudentAvatarUrl = (isMale: boolean, index: number): string =>
-  `${STORAGE_BASE_URL}/v1/shared/curated/profiles/students/${isMale ? 'men' : 'women'}/${(index % 150) + 1}.webp`;
-
 const calculateBasePrice = (city: string, tier: TierKey): number => {
   const median = CITY_BASE_MEDIAN[city] || 260000;
   const multiplier = TIER_MULTIPLIER[tier];
@@ -208,7 +195,17 @@ export const generateBlueprintDataset = async (
   validCities: ValidatedCity[],
   universityRecords: UniversityRecord[],
   amenityRecords: AmenityRecord[],
+  storageBaseUrl: string,
 ): Promise<BlueprintDataset> => {
+  const getHouseImageUrl = (tier: TierKey, index: number): string =>
+    `${storageBaseUrl}/v1/shared/curated/houses/${TIER_MAP[tier]}/${index}.webp`;
+  const getRoomImageUrl = (tier: TierKey, index: number): string =>
+    `${storageBaseUrl}/v1/shared/curated/rooms/${TIER_MAP[tier]}/${index}.webp`;
+  const getLandlordAvatarUrl = (isMale: boolean, index: number): string =>
+    `${storageBaseUrl}/v1/shared/curated/profiles/landlords/${isMale ? 'men' : 'women'}/${(index % 150) + 1}.webp`;
+  const getStudentAvatarUrl = (isMale: boolean, index: number): string =>
+    `${storageBaseUrl}/v1/shared/curated/profiles/students/${isMale ? 'men' : 'women'}/${(index % 150) + 1}.webp`;
+
   const defaultPasswordHash = await bcrypt.hash(DEMO_USERS.student.password, 10);
   const users: DraftUser[] = [];
 
