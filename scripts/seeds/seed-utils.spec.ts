@@ -2,21 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { assignCityToUniversity, resolveSeedScale, type ValidatedCity } from './seed-utils.js';
 
 describe('resolveSeedScale', () => {
-  it('defaults to base and supports configuration via the environment', () => {
-    expect(resolveSeedScale(['--sync-catalogs'], undefined)).toBe('base');
+  it('defaults to variant and supports configuration via the environment', () => {
+    expect(resolveSeedScale(['--sync-catalogs'], undefined)).toBe('variant');
     expect(resolveSeedScale([], 'variant')).toBe('variant');
   });
 
   it('gives an explicit CLI flag precedence over the environment', () => {
-    expect(resolveSeedScale(['--scale=base'], 'variant')).toBe('base');
     expect(resolveSeedScale(['--scale=variant'], 'invalid')).toBe('variant');
   });
 
-  it('rejects invalid, empty, missing, and repeated scale values', () => {
+  it('rejects base, invalid, empty, missing, and repeated scale values', () => {
+    expect(() => resolveSeedScale([], 'base')).toThrow('Invalid seed scale');
+    expect(() => resolveSeedScale(['--scale=base'], 'variant')).toThrow('Invalid seed scale');
     expect(() => resolveSeedScale([], 'large')).toThrow('Invalid seed scale');
-    expect(() => resolveSeedScale(['--scale='], 'base')).toThrow('Invalid seed scale');
-    expect(() => resolveSeedScale(['--scale'], 'base')).toThrow('Invalid seed scale');
-    expect(() => resolveSeedScale(['--scale=base', '--scale=variant'], undefined)).toThrow(
+    expect(() => resolveSeedScale(['--scale='], 'variant')).toThrow('Invalid seed scale');
+    expect(() => resolveSeedScale(['--scale'], 'variant')).toThrow('Invalid seed scale');
+    expect(() => resolveSeedScale(['--scale=variant', '--scale=variant'], undefined)).toThrow(
       'Specify the seed scale only once',
     );
   });

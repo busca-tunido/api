@@ -113,10 +113,7 @@ const amenities: AmenityRecord[] = AMENITY_DEFINITIONS.map((amenity) => ({
   ...amenity,
   id: amenity.slug,
 }));
-const sizes: Array<[SeedScale, number, number, number]> = [
-  ['base', 400, 290, 400],
-  ['variant', 1200, 800, 1050],
-];
+const sizes: Array<[SeedScale, number, number, number]> = [['variant', 1200, 800, 1050]];
 
 describe('generateBlueprintDataset', () => {
   it.each(sizes)(

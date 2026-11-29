@@ -19,23 +19,19 @@ pnpm start:dev
 
 The API listens on port 4000 by default. Swagger runs at `/api/docs`. Use `pnpm run db:view` for MongoDB and `pnpm run db:view:sql` for PostgreSQL.
 
-### Seed profiles
+### Seed profile
 
 The seed replaces the configured MongoDB and PostgreSQL datasets. Use dedicated development or test databases and set `PUBLIC_STORAGE_BASE_URL` to the public base URL for the curated seed images.
 
 | Profile | Listings | Landlords | Students | Reports | Proposals |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `base` | 400 | 290 | 400 | 48 | 32 |
 | `variant` | 1,200 | 800 | 1,050 | 144 | 96 |
 
 User counts include the two demo accounts. The optional moderator is configured separately through `PUBLIC_MODERATOR_EMAIL` and `MODERATOR_PASSWORD`.
 
 ```bash
 pnpm run db:seed
-pnpm run db:seed -- --scale=variant
 ```
-
-The explicit flag takes precedence over `SEED_SCALE`. When both are absent, the seed uses `base`.
 
 ### Verification
 

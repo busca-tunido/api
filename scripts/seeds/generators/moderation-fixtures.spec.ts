@@ -30,7 +30,7 @@ const dataset = {
   pensions,
 };
 
-describe.each(['base', 'variant'] as const)('%s moderation fixtures', (scale) => {
+describe.each(['variant'] as const)('%s moderation fixtures', (scale) => {
   it('scales reports and covers every Prisma reason and status with valid references', () => {
     const { reports } = generateModerationFixtures(dataset, scale);
     expect(reports).toHaveLength(SEED_PROFILES[scale].reports);
